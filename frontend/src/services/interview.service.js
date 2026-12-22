@@ -7,7 +7,8 @@ import { api } from "./api";
 export async function createInterviewReport(formData) {
   const response = await api.post("/interviews", formData, {
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 60_000,
+    // Exceeds backend's 55s total Gemini deadline so client doesn't abort prematurely
+    timeout: 70_000,
   });
   return response.data;
 }

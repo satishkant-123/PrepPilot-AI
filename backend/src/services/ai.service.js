@@ -5,7 +5,8 @@ import { AppError } from "../utils/appError.js";
 import { aiReportOutputSchema } from "../validators/interview.validator.js";
 import { redactContactPii } from "./pdfParser.service.js";
 
-const AI_TIMEOUT_MS = 45_000;
+const AI_TIMEOUT_MS = 35_000;
+const AI_TOTAL_DEADLINE_MS = 55_000;
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 1_500;
 
@@ -158,11 +159,16 @@ function mapGeminiError(error) {
 
 /**
  * Generates and server-validates a structured interview report using @google/genai.
+ * Uses a bounded total deadline across retries and passes `abortSignal` to cancel
+ * the local HTTP request on timeout (note: client-side cancellation does not guarantee
+ * cancellation on Google's servers or avoidance of usage charges).
  * Accepts an optional injected `client` for deterministic unit/error-path testing.
  */
 export async function generateInterviewReport(input, options = {}) {
   const model = options.model || env.GEMINI_MODEL;
-  const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
+  const perAttemptTimeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
+  const totalDeadlineMs = options.totalDeadlineMs ?? AI_TOTAL_DEADLINE_MS;
+  const deadlineAt = Date.now() + totalDeadlineMs;
   const maxRetries = options.maxRetries ?? MAX_RETRIES;
 
   let client = options.client;
@@ -183,8 +189,16 @@ export async function generateInterviewReport(input, options = {}) {
   let lastError;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const remainingMs = deadlineAt - Date.now();
+    if (remainingMs <= 0) {
+      const abortErr = new Error("AI request deadline exceeded");
+      abortErr.name = "AbortError";
+      lastError = abortErr;
+      break;
+    }
+    const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, remainingMs);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
     timer.unref?.();
 
     try {
@@ -245,8 +259,11 @@ export async function generateInterviewReport(input, options = {}) {
     } catch (error) {
       lastError = error;
       if (attempt < maxRetries && isRetryableError(error)) {
-        const baseDelay = options.retryDelayMs ?? RETRY_DELAY_MS;
-        await sleep(baseDelay * (attempt + 1));
+        const delayMs = (options.retryDelayMs ?? RETRY_DELAY_MS) * (attempt + 1);
+        if (deadlineAt - Date.now() <= delayMs + 500) {
+          break;
+        }
+        await sleep(delayMs);
         continue;
       }
       break;

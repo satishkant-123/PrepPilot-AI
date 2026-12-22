@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { ThemeToggle } from "../common/ThemeToggle";
 
 const WORKSPACE_LINKS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -44,19 +45,21 @@ export function AppShell({ children }) {
     return location.pathname === to;
   }
 
-  // Authenticated workspace: clean left sidebar on desktop + mobile topbar drawer
   if (!isBootstrapping && isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#F7F8FA] text-[#23384D] flex flex-col lg:flex-row">
+      <div className="min-h-screen bg-[var(--pp-bg)] text-[var(--pp-ink)] flex flex-col lg:flex-row">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#E2E8F0] bg-[#FFFFFF]">
-          <div className="h-16 px-5 flex items-center gap-2.5 border-b border-[#E2E8F0]">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F0F7] text-[#365D89]">
-              <Compass className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <Link to="/dashboard" className="text-[15px] font-semibold tracking-tight text-[#23384D]">
-              PrepPilot AI
+        <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--pp-border)] bg-[var(--pp-surface)]">
+          <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--pp-border)]">
+            <Link to="/dashboard" className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pp-accent)] text-[var(--pp-primary)]">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="text-[15px] font-semibold tracking-tight text-[var(--pp-ink)]">
+                PrepPilot AI
+              </span>
             </Link>
+            <ThemeToggle compact />
           </div>
 
           <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Workspace navigation">
@@ -68,8 +71,8 @@ export function AppShell({ children }) {
                   to={to}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
                     active
-                      ? "bg-[#E9F0F7] text-[#365D89]"
-                      : "text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#23384D]"
+                      ? "bg-[var(--pp-accent)] text-[var(--pp-primary)]"
+                      : "text-[var(--pp-muted)] hover:bg-[var(--pp-surface-alt)] hover:text-[var(--pp-ink)]"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -79,10 +82,10 @@ export function AppShell({ children }) {
             })}
           </nav>
 
-          <div className="border-t border-[#E2E8F0] p-4 space-y-3">
+          <div className="border-t border-[var(--pp-border)] p-4 space-y-3">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#23384D]">{user?.username}</p>
-              <p className="truncate text-xs text-[#64748B]">{user?.email}</p>
+              <p className="truncate text-sm font-medium text-[var(--pp-ink)]">{user?.username}</p>
+              <p className="truncate text-xs text-[var(--pp-muted)]">{user?.email}</p>
             </div>
             <button
               type="button"
@@ -96,42 +99,45 @@ export function AppShell({ children }) {
         </aside>
 
         {/* Mobile Topbar */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-[#E2E8F0] bg-[#FFFFFF]">
+        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between border-b border-[var(--pp-border)] bg-[var(--pp-surface)]">
           <Link to="/dashboard" className="flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F0F7] text-[#365D89]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pp-accent)] text-[var(--pp-primary)]">
               <Compass className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-sm font-semibold text-[#23384D]">PrepPilot AI</span>
+            <span className="text-sm font-semibold text-[var(--pp-ink)]">PrepPilot AI</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            className="rounded-lg border border-[#E2E8F0] p-1.5 text-[#23384D] hover:bg-[#F7F8FA]"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="rounded-lg border border-[var(--pp-border)] p-1.5 text-[var(--pp-ink)] hover:bg-[var(--pp-surface-alt)]"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </header>
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-40 flex">
             <div
-              className="fixed inset-0 bg-[#23384D]/25"
+              className="fixed inset-0 bg-[var(--pp-overlay)]"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
             <nav
-              className="relative z-50 w-64 max-w-[80vw] bg-[#FFFFFF] border-r border-[#E2E8F0] flex flex-col"
+              className="relative z-50 w-64 max-w-[80vw] bg-[var(--pp-surface)] border-r border-[var(--pp-border)] flex flex-col"
               aria-label="Mobile navigation"
             >
-              <div className="h-14 px-4 flex items-center justify-between border-b border-[#E2E8F0]">
-                <span className="text-sm font-semibold text-[#23384D]">PrepPilot AI</span>
+              <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--pp-border)]">
+                <span className="text-sm font-semibold text-[var(--pp-ink)]">PrepPilot AI</span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close menu"
-                  className="rounded-lg p-1 text-[#64748B] hover:bg-[#F7F8FA]"
+                  className="rounded-lg p-1 text-[var(--pp-muted)] hover:bg-[var(--pp-surface-alt)]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -146,8 +152,8 @@ export function AppShell({ children }) {
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
                         active
-                          ? "bg-[#E9F0F7] text-[#365D89]"
-                          : "text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#23384D]"
+                          ? "bg-[var(--pp-accent)] text-[var(--pp-primary)]"
+                          : "text-[var(--pp-muted)] hover:bg-[var(--pp-surface-alt)] hover:text-[var(--pp-ink)]"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -156,8 +162,8 @@ export function AppShell({ children }) {
                   );
                 })}
               </div>
-              <div className="border-t border-[#E2E8F0] p-4 space-y-2.5">
-                <p className="truncate text-sm font-medium text-[#23384D]">{user?.username}</p>
+              <div className="border-t border-[var(--pp-border)] p-4 space-y-2.5">
+                <p className="truncate text-sm font-medium text-[var(--pp-ink)]">{user?.username}</p>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -178,24 +184,24 @@ export function AppShell({ children }) {
     );
   }
 
-  // Public shell: clean minimal topbar + calm light canvas
   return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#23384D] flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 backdrop-blur-sm">
+    <div className="min-h-screen bg-[var(--pp-bg)] text-[var(--pp-ink)] flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-[var(--pp-border)] bg-[var(--pp-surface)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#E9F0F7] text-[#365D89]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pp-accent)] text-[var(--pp-primary)]">
               <Compass className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight text-[#23384D]">
+            <span className="text-[15px] font-semibold tracking-tight text-[var(--pp-ink)]">
               PrepPilot AI
             </span>
           </Link>
 
           <nav className="flex items-center gap-2" aria-label="Public navigation">
+            <ThemeToggle compact />
             <Link
               to="/login"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] transition hover:text-[#23384D]"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-[var(--pp-muted)] transition hover:text-[var(--pp-ink)]"
             >
               Sign in
             </Link>
@@ -210,8 +216,8 @@ export function AppShell({ children }) {
         {children}
       </main>
 
-      <footer className="border-t border-[#E2E8F0] bg-[#FFFFFF] py-6">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
+      <footer className="border-t border-[var(--pp-border)] bg-[var(--pp-surface)] py-6">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[var(--pp-muted)]">
           <span>PrepPilot AI — Structured resume analysis and interview preparation</span>
           <span>Match scores are AI-generated estimates, not verified ATS scores</span>
         </div>

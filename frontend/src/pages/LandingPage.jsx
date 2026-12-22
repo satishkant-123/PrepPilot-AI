@@ -69,15 +69,14 @@ export function LandingPage() {
 
   return (
     <div className="space-y-16">
-      {/* Hero */}
       <section className="max-w-3xl space-y-5 pt-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#365D89]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pp-primary)]">
           Career Preparation Platform
         </p>
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#23384D] leading-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--pp-ink)] leading-tight">
           Structured resume analysis and interview preparation for your next role.
         </h1>
-        <p className="text-base text-[#64748B] leading-relaxed max-w-2xl">
+        <p className="text-base text-[var(--pp-muted)] leading-relaxed max-w-2xl">
           PrepPilot AI organizes your resume against a target job description to surface skill gaps,
           likely interview questions, a day-wise study plan, and clean A4 resume exports in one
           focused workspace.
@@ -95,11 +94,12 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Capabilities */}
       <section className="space-y-6">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold text-[#23384D]">What you can prepare in one place</h2>
-          <p className="text-sm text-[#64748B]">
+          <h2 className="text-xl font-semibold text-[var(--pp-ink)]">
+            What you can prepare in one place
+          </h2>
+          <p className="text-sm text-[var(--pp-muted)]">
             Built around clear, editable outputs rather than vague feedback.
           </p>
         </div>
@@ -107,43 +107,40 @@ export function LandingPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           {CAPABILITIES.map(({ icon: Icon, title, description }) => (
             <article key={title} className="pp-card p-6 space-y-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#E9F0F7] text-[#365D89]">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--pp-accent)] text-[var(--pp-primary)]">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h3 className="text-[15px] font-semibold text-[#23384D]">{title}</h3>
-              <p className="text-sm text-[#64748B] leading-relaxed">{description}</p>
+              <h3 className="text-[15px] font-semibold text-[var(--pp-ink)]">{title}</h3>
+              <p className="text-sm text-[var(--pp-muted)] leading-relaxed">{description}</p>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Workflow */}
       <section className="pp-card p-6 sm:p-8 space-y-6">
-        <h2 className="text-lg font-semibold text-[#23384D]">How the workflow fits together</h2>
+        <h2 className="text-lg font-semibold text-[var(--pp-ink)]">How the workflow fits together</h2>
         <div className="grid gap-6 md:grid-cols-3">
           {WORKFLOW_STEPS.map(({ step, title, detail }) => (
             <div key={step} className="space-y-1.5">
-              <p className="text-xs font-semibold text-[#365D89] tabular-nums">{step}</p>
-              <h3 className="text-sm font-semibold text-[#23384D]">{title}</h3>
-              <p className="text-sm text-[#64748B] leading-relaxed">{detail}</p>
+              <p className="text-xs font-semibold text-[var(--pp-primary)] tabular-nums">{step}</p>
+              <h3 className="text-sm font-semibold text-[var(--pp-ink)]">{title}</h3>
+              <p className="text-sm text-[var(--pp-muted)] leading-relaxed">{detail}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Honest privacy & system status note */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E2E8F0] pt-6 text-xs text-[#64748B]">
-        <p className="max-w-xl leading-relaxed">
-          Uploaded PDFs are parsed in memory and never stored permanently. Common emails and phone
-          numbers are redacted before analysis, and contact details in the Resume Builder remain
-          local.
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[var(--pp-border)] pt-6 text-xs text-[var(--pp-muted)]">
+        <p className="max-w-2xl leading-relaxed">
+          Raw PDF files are parsed in memory and discarded. Extracted resume text, job descriptions,
+          and generated reports are stored in your MongoDB account so you can revisit them. Best-effort
+          email/phone redaction runs before Google Gemini processing, but other personal details inside
+          uploaded text may still be sent.
         </p>
         {status && (
           <span
-            className={`shrink-0 rounded-md border px-2.5 py-1 font-medium ${
-              status === "Operational"
-                ? "border-[#C7DDD6] bg-[#EEF4F2] text-[#3F6B5F]"
-                : "border-[#EAD9BC] bg-[#FBF6EC] text-[#8A5D24]"
+            className={`shrink-0 rounded-md px-2.5 py-1 font-medium ${
+              status === "Operational" ? "pp-badge-success" : "pp-badge-warn"
             }`}
           >
             API Status: {status}

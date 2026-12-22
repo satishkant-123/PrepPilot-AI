@@ -3,6 +3,7 @@ import { GuestOnlyRoute } from "./components/common/GuestOnlyRoute";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
 import { AppShell } from "./components/layout/AppShell";
 import { AuthProvider } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -15,9 +16,10 @@ import { ResumeBuilderPage } from "./pages/ResumeBuilderPage";
 
 export function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppShell>
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppShell>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route
@@ -86,9 +88,10 @@ export function App() {
             />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
-        </AppShell>
-      </AuthProvider>
-    </BrowserRouter>
+          </AppShell>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

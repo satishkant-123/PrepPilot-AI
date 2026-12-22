@@ -36,6 +36,8 @@ const envSchema = z.object({
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(15),
   AI_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
   AI_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  AI_GLOBAL_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
+  AI_MAX_CONCURRENT: z.coerce.number().int().min(1).max(20).default(4),
   COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
   COOKIE_SECURE: booleanStringSchema,
   PUPPETEER_CACHE_DIR: z.string().trim().default(""),

@@ -52,17 +52,14 @@ export function LoginPage() {
     <div className="mx-auto max-w-md py-6 sm:py-10">
       <div className="pp-card p-7 sm:p-8 space-y-6">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#23384D]">Sign in</h1>
-          <p className="text-sm text-[#64748B]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--pp-ink)]">Sign in</h1>
+          <p className="text-sm text-[var(--pp-muted)]">
             Access your PrepPilot AI interview reports and saved resumes.
           </p>
         </div>
 
         {formError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-[#E9CACA] bg-[#FDF3F3] px-3.5 py-2.5 text-sm text-[#8E3C3C]"
-          >
+          <div role="alert" className="pp-badge-danger flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{formError}</span>
           </div>
@@ -70,7 +67,7 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="login-email" className="block text-sm font-medium text-[#23384D]">
+            <label htmlFor="login-email" className="block text-sm font-medium text-[var(--pp-ink)]">
               Email address
             </label>
             <input
@@ -86,14 +83,14 @@ export function LoginPage() {
               className="pp-input"
             />
             {fieldErrors.email && (
-              <p id="login-email-error" className="text-xs text-[#B91C1C]">
+              <p id="login-email-error" className="text-xs text-[var(--pp-danger-text)]">
                 {fieldErrors.email}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="login-password" className="block text-sm font-medium text-[#23384D]">
+            <label htmlFor="login-password" className="block text-sm font-medium text-[var(--pp-ink)]">
               Password
             </label>
             <div className="relative">
@@ -113,7 +110,7 @@ export function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#64748B] hover:text-[#23384D] cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-[var(--pp-muted)] hover:text-[var(--pp-ink)] cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -123,7 +120,7 @@ export function LoginPage() {
               </button>
             </div>
             {fieldErrors.password && (
-              <p id="login-password-error" className="text-xs text-[#B91C1C]">
+              <p id="login-password-error" className="text-xs text-[var(--pp-danger-text)]">
                 {fieldErrors.password}
               </p>
             )}
@@ -135,9 +132,9 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-sm text-[#64748B]">
+        <p className="text-center text-sm text-[var(--pp-muted)]">
           New to PrepPilot AI?{" "}
-          <Link to="/register" className="font-medium text-[#365D89] hover:underline">
+          <Link to="/register" className="font-medium text-[var(--pp-primary)] hover:underline">
             Create an account
           </Link>
         </p>

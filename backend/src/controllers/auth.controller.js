@@ -72,31 +72,47 @@ export async function login(req, res, next) {
 /**
  * POST /api/auth/logout
  * Blacklists the current token's `jti` until expiration and clears the HTTP-only cookie.
+ * Distinguishes invalid/expired tokens from MongoDB write failures so revocation failures
+ * never falsely report success.
  */
-export async function logout(req, res) {
+export async function logout(req, res, next) {
   const token = req.cookies?.[AUTH_COOKIE_NAME];
+  let decoded = null;
 
   if (token) {
     try {
-      const decoded = verifyAuthToken(token);
-      if (decoded?.jti && decoded?.exp) {
-        const tokenHash = hashTokenIdentifier(decoded.jti);
-        const expiresAt = new Date(decoded.exp * 1000);
-
-        await TokenBlacklist.updateOne(
-          { tokenHash },
-          { $setOnInsert: { tokenHash, expiresAt } },
-          { upsert: true }
-        );
-      }
+      decoded = verifyAuthToken(token);
     } catch {
       // Token is already invalid or expired; proceed to clear the cookie cleanly.
+      decoded = null;
+    }
+  }
+
+  if (decoded?.jti && decoded?.exp) {
+    const tokenHash = hashTokenIdentifier(decoded.jti);
+    const expiresAt = new Date(decoded.exp * 1000);
+
+    try {
+      await TokenBlacklist.updateOne(
+        { tokenHash },
+        { $setOnInsert: { tokenHash, expiresAt } },
+        { upsert: true }
+      );
+    } catch (dbError) {
+      return next(
+        new AppError(
+          "Unable to revoke session at this time. Please try again.",
+          503,
+          "LOGOUT_REVOCATION_FAILED",
+          undefined
+        )
+      );
     }
   }
 
   res.clearCookie(AUTH_COOKIE_NAME, getClearAuthCookieOptions());
 
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     message: "Signed out successfully.",
   });

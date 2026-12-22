@@ -9,7 +9,7 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { listInterviewReports } from "../services/interview.service";
@@ -71,6 +71,9 @@ export function ResumeBuilderPage() {
   const { reportId: routeReportId } = useParams();
   const navigate = useNavigate();
 
+  const activeReportIdRef = useRef(routeReportId || "");
+  const operationTokenRef = useRef(0);
+
   const [reports, setReports] = useState([]);
   const [selectedReportId, setSelectedReportId] = useState(routeReportId || "");
   const [loadingReports, setLoadingReports] = useState(true);
@@ -88,6 +91,13 @@ export function ResumeBuilderPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingReportSwitch, setPendingReportSwitch] = useState(null);
+  const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false);
+
+  const isBusy = loadingResume || generating || saving || downloading;
+
+  useEffect(() => {
+    activeReportIdRef.current = selectedReportId;
+  }, [selectedReportId]);
 
   useEffect(() => {
     let active = true;
@@ -122,14 +132,21 @@ export function ResumeBuilderPage() {
       return;
     }
 
-    let active = true;
+    const requestReportId = selectedReportId;
+    const requestToken = ++operationTokenRef.current;
+
     async function loadResume() {
       setLoadingResume(true);
       setError("");
       setNotice("");
       try {
-        const existing = await getTailoredResume(selectedReportId);
-        if (!active) return;
+        const existing = await getTailoredResume(requestReportId);
+        if (
+          activeReportIdRef.current !== requestReportId ||
+          operationTokenRef.current !== requestToken
+        ) {
+          return;
+        }
         if (existing) {
           setResumeExists(true);
           setTemplate(existing.template || "modern");
@@ -141,15 +158,22 @@ export function ResumeBuilderPage() {
         }
         setDirty(false);
       } catch (err) {
-        if (active) setError(extractApiError(err, "Unable to load tailored resume.").message);
+        if (
+          activeReportIdRef.current === requestReportId &&
+          operationTokenRef.current === requestToken
+        ) {
+          setError(extractApiError(err, "Unable to load tailored resume.").message);
+        }
       } finally {
-        if (active) setLoadingResume(false);
+        if (
+          activeReportIdRef.current === requestReportId &&
+          operationTokenRef.current === requestToken
+        ) {
+          setLoadingResume(false);
+        }
       }
     }
     loadResume();
-    return () => {
-      active = false;
-    };
   }, [selectedReportId]);
 
   useEffect(() => {
@@ -163,13 +187,14 @@ export function ResumeBuilderPage() {
   }, [dirty]);
 
   function markDirty(updater) {
+    if (isBusy) return;
     setContent((prev) => updater(prev));
     setDirty(true);
     setNotice("");
   }
 
   function handleSelectReport(nextId) {
-    if (nextId === selectedReportId) return;
+    if (isBusy || nextId === selectedReportId) return;
     if (dirty) {
       setPendingReportSwitch(nextId);
       return;
@@ -178,17 +203,26 @@ export function ResumeBuilderPage() {
     navigate(`/reports/${nextId}/resume`, { replace: true });
   }
 
-  async function handleGenerate(forceRegenerate = false) {
-    if (!selectedReportId) return;
+  async function runGenerate(forceRegenerate = false) {
+    if (!selectedReportId || isBusy) return;
+    const targetReportId = selectedReportId;
+    const requestToken = ++operationTokenRef.current;
+
     setGenerating(true);
     setError("");
     setNotice("");
     try {
-      const data = await generateTailoredResume(selectedReportId, {
+      const data = await generateTailoredResume(targetReportId, {
         template,
         contact: content.contact,
         forceRegenerate,
       });
+      if (
+        activeReportIdRef.current !== targetReportId ||
+        operationTokenRef.current !== requestToken
+      ) {
+        return;
+      }
       setResumeExists(true);
       setTemplate(data.resume.template || template);
       setContent(normalizeContent(data.resume.content));
@@ -200,54 +234,98 @@ export function ResumeBuilderPage() {
           : "Tailored resume generated. Review all facts before exporting."
       );
     } catch (err) {
-      setError(extractApiError(err, "Failed to generate tailored resume.").message);
+      if (
+        activeReportIdRef.current === targetReportId &&
+        operationTokenRef.current === requestToken
+      ) {
+        setError(extractApiError(err, "Failed to generate tailored resume.").message);
+      }
     } finally {
-      setGenerating(false);
+      if (operationTokenRef.current === requestToken) {
+        setGenerating(false);
+      }
     }
   }
 
   async function handleSave() {
-    if (!selectedReportId || !resumeExists) return;
+    if (!selectedReportId || !resumeExists || isBusy) return;
+    const targetReportId = selectedReportId;
+    const requestToken = ++operationTokenRef.current;
+
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      const updated = await updateTailoredResume(selectedReportId, { template, content });
+      const updated = await updateTailoredResume(targetReportId, { template, content });
+      if (
+        activeReportIdRef.current !== targetReportId ||
+        operationTokenRef.current !== requestToken
+      ) {
+        return;
+      }
       setContent(normalizeContent(updated.content));
       setTemplate(updated.template || template);
       setDirty(false);
       setPreviewVersion((v) => v + 1);
       setNotice("Changes saved and preview updated.");
     } catch (err) {
-      setError(extractApiError(err, "Unable to save resume edits.").message);
+      if (
+        activeReportIdRef.current === targetReportId &&
+        operationTokenRef.current === requestToken
+      ) {
+        setError(extractApiError(err, "Unable to save resume edits.").message);
+      }
     } finally {
-      setSaving(false);
+      if (operationTokenRef.current === requestToken) {
+        setSaving(false);
+      }
     }
   }
 
   async function handleDownloadPdf() {
-    if (!selectedReportId || !resumeExists) return;
+    if (!selectedReportId || !resumeExists || isBusy) return;
+    const targetReportId = selectedReportId;
+    const requestToken = ++operationTokenRef.current;
+
     setDownloading(true);
     setError("");
     try {
       if (dirty) {
-        await updateTailoredResume(selectedReportId, { template, content });
+        await updateTailoredResume(targetReportId, { template, content });
+        if (
+          activeReportIdRef.current !== targetReportId ||
+          operationTokenRef.current !== requestToken
+        ) {
+          return;
+        }
         setDirty(false);
         setPreviewVersion((v) => v + 1);
       }
-      const filename = await downloadTailoredResumePdf(selectedReportId, template);
-      setNotice(`Downloaded ${filename}`);
+      const filename = await downloadTailoredResumePdf(targetReportId, template);
+      if (
+        activeReportIdRef.current === targetReportId &&
+        operationTokenRef.current === requestToken
+      ) {
+        setNotice(`Downloaded ${filename}`);
+      }
     } catch (err) {
-      setError(extractApiError(err, "PDF export failed. Please try again.").message);
+      if (
+        activeReportIdRef.current === targetReportId &&
+        operationTokenRef.current === requestToken
+      ) {
+        setError(extractApiError(err, "PDF export failed. Please try again.").message);
+      }
     } finally {
-      setDownloading(false);
+      if (operationTokenRef.current === requestToken) {
+        setDownloading(false);
+      }
     }
   }
 
   if (loadingReports) {
     return (
-      <div className="flex min-h-[45vh] items-center justify-center text-sm text-[#64748B]">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#365D89]" aria-hidden="true" />
+      <div className="flex min-h-[45vh] items-center justify-center text-sm text-[var(--pp-muted)]">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[var(--pp-primary)]" aria-hidden="true" />
         Loading resume builder...
       </div>
     );
@@ -256,9 +334,9 @@ export function ResumeBuilderPage() {
   if (reports.length === 0) {
     return (
       <div className="mx-auto max-w-lg pp-card p-10 text-center space-y-3">
-        <FileText className="mx-auto h-7 w-7 text-[#365D89]" aria-hidden="true" />
-        <h1 className="text-base font-semibold text-[#23384D]">No interview reports yet</h1>
-        <p className="text-sm text-[#64748B]">
+        <FileText className="mx-auto h-7 w-7 text-[var(--pp-primary)]" aria-hidden="true" />
+        <h1 className="text-base font-semibold text-[var(--pp-ink)]">No interview reports yet</h1>
+        <p className="text-sm text-[var(--pp-muted)]">
           Create an interview report first so you can generate a tailored resume for that role.
         </p>
         <div className="pt-2">
@@ -274,8 +352,10 @@ export function ResumeBuilderPage() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#23384D]">Resume Builder</h1>
-          <p className="text-sm text-[#64748B]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--pp-ink)]">
+            Resume Builder
+          </h1>
+          <p className="text-sm text-[var(--pp-muted)]">
             Edit sections, pick a Modern or Classic A4 layout, and export a selectable PDF. Contact
             details remain local and are not sent to Gemini.
           </p>
@@ -284,6 +364,7 @@ export function ResumeBuilderPage() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Select interview report"
+            disabled={isBusy}
             value={selectedReportId}
             onChange={(e) => handleSelectReport(e.target.value)}
             className="pp-input w-auto max-w-xs py-2"
@@ -301,7 +382,7 @@ export function ResumeBuilderPage() {
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saving || !dirty}
+                disabled={isBusy || !dirty}
                 className="pp-btn-secondary py-2"
               >
                 {saving ? (
@@ -315,7 +396,7 @@ export function ResumeBuilderPage() {
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                disabled={downloading}
+                disabled={isBusy}
                 className="pp-btn-primary py-2"
               >
                 {downloading ? (
@@ -331,25 +412,22 @@ export function ResumeBuilderPage() {
       </header>
 
       {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-[#E9CACA] bg-[#FDF3F3] px-4 py-3 text-sm text-[#8E3C3C]"
-        >
+        <div role="alert" className="pp-badge-danger flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-[#C7DDD6] bg-[#EEF4F2] px-4 py-3 text-sm text-[#3F6B5F]">
+        <div className="pp-badge-success flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm">
           <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>{notice}</span>
         </div>
       )}
 
       {loadingResume && (
-        <div className="pp-card flex items-center justify-center py-12 text-sm text-[#64748B]">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#365D89]" aria-hidden="true" />
+        <div className="pp-card flex items-center justify-center py-12 text-sm text-[var(--pp-muted)]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[var(--pp-primary)]" aria-hidden="true" />
           Loading tailored resume...
         </div>
       )}
@@ -357,9 +435,11 @@ export function ResumeBuilderPage() {
       {!loadingResume && !resumeExists && (
         <section className="pp-card p-6 sm:p-8 space-y-6">
           <div className="space-y-1.5 max-w-xl">
-            <h2 className="text-base font-semibold text-[#23384D]">Generate a tailored draft</h2>
-            <p className="text-sm text-[#64748B]">
-              Gemini organizes and refines wording using only the facts in your report. Enter
+            <h2 className="text-base font-semibold text-[var(--pp-ink)]">
+              Generate a tailored draft
+            </h2>
+            <p className="text-sm text-[var(--pp-muted)]">
+              Gemini organizes and refines wording using only the facts stored in your report. Enter
               contact details below to populate your PDF locally.
             </p>
           </div>
@@ -369,6 +449,7 @@ export function ResumeBuilderPage() {
               <input
                 key={key}
                 type="text"
+                disabled={isBusy}
                 aria-label={label}
                 placeholder={label}
                 value={content.contact[key]}
@@ -383,16 +464,17 @@ export function ResumeBuilderPage() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#E2E8F0]">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--pp-border)]">
             {["modern", "classic"].map((tpl) => (
               <button
                 key={tpl}
                 type="button"
+                disabled={isBusy}
                 onClick={() => setTemplate(tpl)}
-                className={`rounded-lg border px-4 py-2 text-sm font-medium capitalize transition cursor-pointer ${
+                className={`rounded-lg border px-4 py-2 text-sm font-medium capitalize transition cursor-pointer disabled:opacity-50 ${
                   template === tpl
-                    ? "border-[#365D89] bg-[#E9F0F7] text-[#365D89]"
-                    : "border-[#E2E8F0] bg-[#FFFFFF] text-[#64748B] hover:text-[#23384D]"
+                    ? "border-[var(--pp-primary)] bg-[var(--pp-accent)] text-[var(--pp-primary)]"
+                    : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-muted)] hover:text-[var(--pp-ink)]"
                 }`}
               >
                 {tpl} Template
@@ -401,8 +483,8 @@ export function ResumeBuilderPage() {
 
             <button
               type="button"
-              onClick={() => handleGenerate(false)}
-              disabled={generating}
+              onClick={() => runGenerate(false)}
+              disabled={isBusy}
               className="pp-btn-primary ml-auto"
             >
               {generating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -421,14 +503,15 @@ export function ResumeBuilderPage() {
                   <button
                     key={tpl}
                     type="button"
+                    disabled={isBusy}
                     onClick={() => {
                       setTemplate(tpl);
                       setDirty(true);
                     }}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium capitalize transition cursor-pointer ${
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium capitalize transition cursor-pointer disabled:opacity-50 ${
                       template === tpl
-                        ? "border-[#365D89] bg-[#E9F0F7] text-[#365D89]"
-                        : "border-[#E2E8F0] text-[#64748B] hover:text-[#23384D]"
+                        ? "border-[var(--pp-primary)] bg-[var(--pp-accent)] text-[var(--pp-primary)]"
+                        : "border-[var(--pp-border)] text-[var(--pp-muted)] hover:text-[var(--pp-ink)]"
                     }`}
                   >
                     {tpl}
@@ -438,8 +521,8 @@ export function ResumeBuilderPage() {
 
               <button
                 type="button"
-                onClick={() => handleGenerate(true)}
-                disabled={generating}
+                onClick={() => setShowRegenerateConfirm(true)}
+                disabled={isBusy}
                 className="pp-btn-secondary py-1.5 px-3 text-xs"
               >
                 <RefreshCw
@@ -451,12 +534,15 @@ export function ResumeBuilderPage() {
             </div>
 
             <section className="pp-card p-4 space-y-3">
-              <h2 className="text-sm font-semibold text-[#23384D]">Contact Details (Local Only)</h2>
+              <h2 className="text-sm font-semibold text-[var(--pp-ink)]">
+                Contact Details (Local Only)
+              </h2>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {CONTACT_FIELDS.map(({ key, label }) => (
                   <input
                     key={key}
                     type="text"
+                    disabled={isBusy}
                     aria-label={label}
                     placeholder={label}
                     value={content.contact[key]}
@@ -473,9 +559,10 @@ export function ResumeBuilderPage() {
             </section>
 
             <section className="pp-card p-4 space-y-2">
-              <h2 className="text-sm font-semibold text-[#23384D]">Professional Summary</h2>
+              <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Professional Summary</h2>
               <textarea
                 rows={4}
+                disabled={isBusy}
                 aria-label="Professional summary"
                 value={content.summary}
                 onChange={(e) => markDirty((prev) => ({ ...prev, summary: e.target.value }))}
@@ -485,16 +572,17 @@ export function ResumeBuilderPage() {
 
             <section className="pp-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#23384D]">Technical Skills</h2>
+                <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Technical Skills</h2>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() =>
                     markDirty((prev) => ({
                       ...prev,
                       technicalSkills: [...prev.technicalSkills, { category: "Skills", items: [] }],
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#365D89] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-primary)] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add group
@@ -504,6 +592,7 @@ export function ResumeBuilderPage() {
                 <div key={idx} className="grid gap-2 sm:grid-cols-12 items-center">
                   <input
                     className="pp-input sm:col-span-4"
+                    disabled={isBusy}
                     placeholder="Category"
                     value={group.category}
                     onChange={(e) =>
@@ -517,6 +606,7 @@ export function ResumeBuilderPage() {
                   />
                   <input
                     className="pp-input sm:col-span-7"
+                    disabled={isBusy}
                     placeholder="Comma-separated skills"
                     value={(group.items ?? []).join(", ")}
                     onChange={(e) =>
@@ -538,6 +628,7 @@ export function ResumeBuilderPage() {
                   />
                   <button
                     type="button"
+                    disabled={isBusy}
                     aria-label="Remove skill group"
                     onClick={() =>
                       markDirty((prev) => ({
@@ -545,7 +636,7 @@ export function ResumeBuilderPage() {
                         technicalSkills: prev.technicalSkills.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="text-[#A04747] hover:bg-[#FDF3F3] rounded-md p-1.5 justify-self-end cursor-pointer"
+                    className="text-[var(--pp-danger-text)] hover:bg-[var(--pp-danger-soft)] rounded-md p-1.5 justify-self-end cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -555,9 +646,10 @@ export function ResumeBuilderPage() {
 
             <section className="pp-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#23384D]">Work Experience</h2>
+                <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Work Experience</h2>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() =>
                     markDirty((prev) => ({
                       ...prev,
@@ -567,17 +659,21 @@ export function ResumeBuilderPage() {
                       ],
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#365D89] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-primary)] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add role
                 </button>
               </div>
               {content.workExperience.map((item, idx) => (
-                <div key={idx} className="rounded-lg border border-[#E2E8F0] bg-[#F7F8FA] p-3 space-y-2">
+                <div
+                  key={idx}
+                  className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface-alt)] p-3 space-y-2"
+                >
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Role"
                       value={item.role}
                       onChange={(e) =>
@@ -591,6 +687,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Company"
                       value={item.company}
                       onChange={(e) =>
@@ -604,6 +701,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Period"
                       value={item.period}
                       onChange={(e) =>
@@ -617,6 +715,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Location"
                       value={item.location}
                       onChange={(e) =>
@@ -631,6 +730,7 @@ export function ResumeBuilderPage() {
                   </div>
                   <textarea
                     rows={3}
+                    disabled={isBusy}
                     className="pp-input resize-y"
                     placeholder="One bullet point per line"
                     value={(item.highlights ?? []).join("\n")}
@@ -653,13 +753,14 @@ export function ResumeBuilderPage() {
                   />
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() =>
                       markDirty((prev) => ({
                         ...prev,
                         workExperience: prev.workExperience.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#A04747] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-danger-text)] hover:underline cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Remove role
@@ -670,9 +771,10 @@ export function ResumeBuilderPage() {
 
             <section className="pp-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#23384D]">Projects</h2>
+                <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Projects</h2>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() =>
                     markDirty((prev) => ({
                       ...prev,
@@ -682,17 +784,21 @@ export function ResumeBuilderPage() {
                       ],
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#365D89] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-primary)] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add project
                 </button>
               </div>
               {content.projects.map((proj, idx) => (
-                <div key={idx} className="rounded-lg border border-[#E2E8F0] bg-[#F7F8FA] p-3 space-y-2">
+                <div
+                  key={idx}
+                  className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface-alt)] p-3 space-y-2"
+                >
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Project Name"
                       value={proj.name}
                       onChange={(e) =>
@@ -706,6 +812,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Tech stack (comma-separated)"
                       value={(proj.techStack ?? []).join(", ")}
                       onChange={(e) =>
@@ -728,6 +835,7 @@ export function ResumeBuilderPage() {
                   </div>
                   <input
                     className="pp-input"
+                    disabled={isBusy}
                     placeholder="Project link (https://...)"
                     value={proj.link ?? ""}
                     onChange={(e) =>
@@ -741,6 +849,7 @@ export function ResumeBuilderPage() {
                   />
                   <textarea
                     rows={2}
+                    disabled={isBusy}
                     className="pp-input resize-y"
                     placeholder="One bullet point per line"
                     value={(proj.highlights ?? []).join("\n")}
@@ -763,13 +872,14 @@ export function ResumeBuilderPage() {
                   />
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() =>
                       markDirty((prev) => ({
                         ...prev,
                         projects: prev.projects.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#A04747] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-danger-text)] hover:underline cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Remove project
@@ -780,9 +890,10 @@ export function ResumeBuilderPage() {
 
             <section className="pp-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#23384D]">Education</h2>
+                <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Education</h2>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() =>
                     markDirty((prev) => ({
                       ...prev,
@@ -792,17 +903,21 @@ export function ResumeBuilderPage() {
                       ],
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#365D89] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-primary)] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add education
                 </button>
               </div>
               {content.education.map((edu, idx) => (
-                <div key={idx} className="rounded-lg border border-[#E2E8F0] bg-[#F7F8FA] p-3 space-y-2">
+                <div
+                  key={idx}
+                  className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface-alt)] p-3 space-y-2"
+                >
                   <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Institution"
                       value={edu.institution}
                       onChange={(e) =>
@@ -816,6 +931,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Degree"
                       value={edu.degree}
                       onChange={(e) =>
@@ -829,6 +945,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Field of Study"
                       value={edu.field}
                       onChange={(e) =>
@@ -842,6 +959,7 @@ export function ResumeBuilderPage() {
                     />
                     <input
                       className="pp-input"
+                      disabled={isBusy}
                       placeholder="Period"
                       value={edu.period}
                       onChange={(e) =>
@@ -856,13 +974,14 @@ export function ResumeBuilderPage() {
                   </div>
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={() =>
                       markDirty((prev) => ({
                         ...prev,
                         education: prev.education.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#A04747] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-danger-text)] hover:underline cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Remove education
@@ -873,16 +992,17 @@ export function ResumeBuilderPage() {
 
             <section className="pp-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#23384D]">Certifications</h2>
+                <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Certifications</h2>
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={() =>
                     markDirty((prev) => ({
                       ...prev,
                       certifications: [...prev.certifications, { name: "", issuer: "", year: "" }],
                     }))
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#365D89] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--pp-primary)] hover:underline cursor-pointer disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add certification
@@ -892,6 +1012,7 @@ export function ResumeBuilderPage() {
                 <div key={idx} className="grid gap-2 sm:grid-cols-12 items-center">
                   <input
                     className="pp-input sm:col-span-5"
+                    disabled={isBusy}
                     placeholder="Certification name"
                     value={cert.name}
                     onChange={(e) =>
@@ -905,6 +1026,7 @@ export function ResumeBuilderPage() {
                   />
                   <input
                     className="pp-input sm:col-span-4"
+                    disabled={isBusy}
                     placeholder="Issuer"
                     value={cert.issuer ?? ""}
                     onChange={(e) =>
@@ -918,6 +1040,7 @@ export function ResumeBuilderPage() {
                   />
                   <input
                     className="pp-input sm:col-span-2"
+                    disabled={isBusy}
                     placeholder="Year"
                     value={cert.year ?? ""}
                     onChange={(e) =>
@@ -931,6 +1054,7 @@ export function ResumeBuilderPage() {
                   />
                   <button
                     type="button"
+                    disabled={isBusy}
                     aria-label="Remove certification"
                     onClick={() =>
                       markDirty((prev) => ({
@@ -938,7 +1062,7 @@ export function ResumeBuilderPage() {
                         certifications: prev.certifications.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="text-[#A04747] hover:bg-[#FDF3F3] rounded-md p-1.5 justify-self-end cursor-pointer"
+                    className="text-[var(--pp-danger-text)] hover:bg-[var(--pp-danger-soft)] rounded-md p-1.5 justify-self-end cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -947,9 +1071,10 @@ export function ResumeBuilderPage() {
             </section>
 
             <section className="pp-card p-4 space-y-2">
-              <h2 className="text-sm font-semibold text-[#23384D]">Achievements</h2>
+              <h2 className="text-sm font-semibold text-[var(--pp-ink)]">Achievements</h2>
               <textarea
                 rows={3}
+                disabled={isBusy}
                 aria-label="Achievements"
                 placeholder="One achievement per line"
                 value={(content.achievements ?? []).join("\n")}
@@ -969,22 +1094,25 @@ export function ResumeBuilderPage() {
 
           <aside className="xl:col-span-6 space-y-2.5">
             <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-medium text-[#23384D] capitalize">
-                A4 {template} Template Preview
+              <span className="font-medium text-[var(--pp-ink)] capitalize">
+                A4 {template} Template Preview (Always White)
               </span>
               {dirty ? (
-                <span className="text-[#8A5D24]">Unsaved edits — click Save to refresh preview</span>
+                <span className="text-[var(--pp-warn-text)]">
+                  Unsaved edits — click Save to refresh preview
+                </span>
               ) : (
-                <span className="text-[#568779]">Synced with PDF export</span>
+                <span className="text-[var(--pp-success-text)]">Synced with PDF export</span>
               )}
             </div>
-            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-sm aspect-[210/297]">
+            {/* Resume preview always stays white regardless of app Light/Dark Mode */}
+            <div className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-white shadow-sm aspect-[210/297]">
               <iframe
                 key={`${selectedReportId}-${template}-${previewVersion}`}
                 title="Tailored Resume Preview"
                 sandbox=""
                 src={getResumePreviewUrl(selectedReportId, template, previewVersion)}
-                className="h-full w-full bg-[#FFFFFF]"
+                className="h-full w-full bg-white"
               />
             </div>
           </aside>
@@ -1003,6 +1131,23 @@ export function ResumeBuilderPage() {
           setDirty(false);
           setSelectedReportId(target);
           navigate(`/reports/${target}/resume`, { replace: true });
+        }}
+      />
+
+      <ConfirmModal
+        open={showRegenerateConfirm}
+        title="Regenerate tailored resume?"
+        description={
+          dirty
+            ? "You have unsaved edits. Regenerating will replace your current sections with a fresh AI draft (your local contact details will be preserved)."
+            : "This will overwrite your current saved sections with a new AI-generated draft (your local contact details will be preserved)."
+        }
+        confirmLabel="Regenerate draft"
+        loading={generating}
+        onCancel={() => setShowRegenerateConfirm(false)}
+        onConfirm={() => {
+          setShowRegenerateConfirm(false);
+          runGenerate(true);
         }}
       />
     </div>

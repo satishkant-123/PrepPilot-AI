@@ -16,54 +16,45 @@ export function getScoreMeta(score) {
   if (numeric >= 75) {
     return {
       label: "Strong Fit",
-      textClass: "text-[#568779]",
-      strokeColor: "#568779",
-      badgeClass: "border-[#C7DDD6] bg-[#EEF4F2] text-[#3F6B5F]",
+      textClass: "text-[var(--pp-success-text)]",
+      strokeColor: "var(--pp-success)",
+      badgeClass: "pp-badge-success",
     };
   }
   if (numeric >= 50) {
     return {
       label: "Moderate Fit",
-      textClass: "text-[#9A6B2F]",
-      strokeColor: "#B7833B",
-      badgeClass: "border-[#EAD9BC] bg-[#FBF6EC] text-[#8A5D24]",
+      textClass: "text-[var(--pp-warn-text)]",
+      strokeColor: "var(--pp-warn)",
+      badgeClass: "pp-badge-warn",
     };
   }
   return {
     label: "Needs Preparation",
-    textClass: "text-[#A04747]",
-    strokeColor: "#B85C5C",
-    badgeClass: "border-[#E9CACA] bg-[#FDF3F3] text-[#8E3C3C]",
+    textClass: "text-[var(--pp-danger-text)]",
+    strokeColor: "var(--pp-danger)",
+    badgeClass: "pp-badge-danger",
   };
 }
 
 export function getSeverityMeta(severity) {
   switch (severity) {
     case "high":
-      return {
-        label: "High",
-        badgeClass: "border-[#E9CACA] bg-[#FDF3F3] text-[#8E3C3C]",
-      };
+      return { label: "High", badgeClass: "pp-badge-danger" };
     case "medium":
-      return {
-        label: "Medium",
-        badgeClass: "border-[#EAD9BC] bg-[#FBF6EC] text-[#8A5D24]",
-      };
+      return { label: "Medium", badgeClass: "pp-badge-warn" };
     default:
-      return {
-        label: "Low",
-        badgeClass: "border-[#CBDCEB] bg-[#E9F0F7] text-[#365D89]",
-      };
+      return { label: "Low", badgeClass: "pp-badge-info" };
   }
 }
 
 export function getDifficultyMeta(difficulty) {
   switch (difficulty) {
     case "hard":
-      return "border-[#E9CACA] bg-[#FDF3F3] text-[#8E3C3C]";
+      return "pp-badge-danger";
     case "easy":
-      return "border-[#C7DDD6] bg-[#EEF4F2] text-[#3F6B5F]";
+      return "pp-badge-success";
     default:
-      return "border-[#CBDCEB] bg-[#E9F0F7] text-[#365D89]";
+      return "pp-badge-info";
   }
 }

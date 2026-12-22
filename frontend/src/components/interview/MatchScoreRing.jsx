@@ -17,7 +17,7 @@ export function MatchScoreRing({ score = 0, size = 124 }) {
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#E9F0F7"
+            stroke="var(--pp-accent)"
             strokeWidth={strokeWidth}
           />
           <circle
@@ -34,13 +34,13 @@ export function MatchScoreRing({ score = 0, size = 124 }) {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className={`text-3xl font-semibold tabular-nums ${meta.textClass}`}>{clamped}</span>
-          <span className="text-[11px] text-[#64748B]">of 100</span>
+          <span className="text-[11px] text-[var(--pp-muted)]">of 100</span>
         </div>
       </div>
-      <span className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}>
+      <span className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}>
         {meta.label}
       </span>
-      <p className="text-[11px] text-[#64748B] text-center">
+      <p className="text-[11px] text-[var(--pp-muted)] text-center">
         AI-generated estimate, not a verified ATS score
       </p>
     </div>

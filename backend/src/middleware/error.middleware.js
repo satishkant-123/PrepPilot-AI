@@ -32,6 +32,10 @@ export function errorHandler(err, _req, res, _next) {
       field: issue.path.join("."),
       message: issue.message,
     }));
+  } else if (err?.type === "entity.too.large" || err?.status === 413) {
+    statusCode = 413;
+    code = "PAYLOAD_TOO_LARGE";
+    message = "Request payload exceeds the allowed size limit.";
   } else if (err instanceof SyntaxError && "body" in err) {
     statusCode = 400;
     code = "INVALID_JSON";

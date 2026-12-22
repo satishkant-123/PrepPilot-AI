@@ -6,9 +6,10 @@ import { extractApiError } from "../utils/errors";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]+$/;
+const MAX_BCRYPT_BYTES = 72;
 
 const PASSWORD_RULES = [
-  { label: "8+ characters", test: (p) => p.length >= 8 },
+  { label: "8+ characters (max 72 bytes)", test: (p) => p.length >= 8 && new TextEncoder().encode(p).length <= MAX_BCRYPT_BYTES },
   { label: "Uppercase letter", test: (p) => /[A-Z]/.test(p) },
   { label: "Lowercase letter", test: (p) => /[a-z]/.test(p) },
   { label: "Number", test: (p) => /[0-9]/.test(p) },
@@ -58,11 +59,7 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register({
-        username: username.trim(),
-        email: email.trim(),
-        password,
-      });
+      await register({ username: username.trim(), email: email.trim(), password });
       navigate("/dashboard", { replace: true });
     } catch (error) {
       const parsed = extractApiError(error, "Unable to create account. Please try again.");
@@ -77,17 +74,16 @@ export function RegisterPage() {
     <div className="mx-auto max-w-md py-6 sm:py-10">
       <div className="pp-card p-7 sm:p-8 space-y-6">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#23384D]">Create account</h1>
-          <p className="text-sm text-[#64748B]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--pp-ink)]">
+            Create account
+          </h1>
+          <p className="text-sm text-[var(--pp-muted)]">
             Set up your workspace to save interview reports and tailored resumes.
           </p>
         </div>
 
         {formError && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-[#E9CACA] bg-[#FDF3F3] px-3.5 py-2.5 text-sm text-[#8E3C3C]"
-          >
+          <div role="alert" className="pp-badge-danger flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{formError}</span>
           </div>
@@ -95,7 +91,7 @@ export function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="register-username" className="block text-sm font-medium text-[#23384D]">
+            <label htmlFor="register-username" className="block text-sm font-medium text-[var(--pp-ink)]">
               Username
             </label>
             <input
@@ -111,14 +107,14 @@ export function RegisterPage() {
               className="pp-input"
             />
             {fieldErrors.username && (
-              <p id="register-username-error" className="text-xs text-[#B91C1C]">
+              <p id="register-username-error" className="text-xs text-[var(--pp-danger-text)]">
                 {fieldErrors.username}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="register-email" className="block text-sm font-medium text-[#23384D]">
+            <label htmlFor="register-email" className="block text-sm font-medium text-[var(--pp-ink)]">
               Email address
             </label>
             <input
@@ -134,14 +130,14 @@ export function RegisterPage() {
               className="pp-input"
             />
             {fieldErrors.email && (
-              <p id="register-email-error" className="text-xs text-[#B91C1C]">
+              <p id="register-email-error" className="text-xs text-[var(--pp-danger-text)]">
                 {fieldErrors.email}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="register-password" className="block text-sm font-medium text-[#23384D]">
+            <label htmlFor="register-password" className="block text-sm font-medium text-[var(--pp-ink)]">
               Password
             </label>
             <div className="relative">
@@ -161,7 +157,7 @@ export function RegisterPage() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#64748B] hover:text-[#23384D] cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-[var(--pp-muted)] hover:text-[var(--pp-ink)] cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -171,20 +167,17 @@ export function RegisterPage() {
               </button>
             </div>
             {fieldErrors.password && (
-              <p className="text-xs text-[#B91C1C]">{fieldErrors.password}</p>
+              <p className="text-xs text-[var(--pp-danger-text)]">{fieldErrors.password}</p>
             )}
 
-            <ul
-              id="register-password-rules"
-              className="pt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs"
-            >
+            <ul id="register-password-rules" className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-xs">
               {PASSWORD_RULES.map(({ label, test }) => {
                 const ok = test(password);
                 return (
                   <li
                     key={label}
                     className={`flex items-center gap-1.5 ${
-                      ok ? "text-[#568779] font-medium" : "text-[#64748B]"
+                      ok ? "text-[var(--pp-success-text)] font-medium" : "text-[var(--pp-muted)]"
                     }`}
                   >
                     <Check
@@ -204,9 +197,9 @@ export function RegisterPage() {
           </button>
         </form>
 
-        <p className="text-center text-sm text-[#64748B]">
+        <p className="text-center text-sm text-[var(--pp-muted)]">
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-[#365D89] hover:underline">
+          <Link to="/login" className="font-medium text-[var(--pp-primary)] hover:underline">
             Sign in
           </Link>
         </p>

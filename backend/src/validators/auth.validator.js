@@ -17,10 +17,18 @@ const emailSchema = z
   .max(254, "Email address is too long.")
   .email("Please provide a valid email address.");
 
+const BCRYPT_MAX_UTF8_BYTES = 72;
+
+const withinBcryptByteLimit = (value) =>
+  Buffer.byteLength(value, "utf8") <= BCRYPT_MAX_UTF8_BYTES;
+
 const strongPasswordSchema = z
   .string({ error: "Password is required." })
   .min(8, "Password must be at least 8 characters.")
-  .max(72, "Password must be at most 72 characters.")
+  .refine(
+    withinBcryptByteLimit,
+    `Password must be at most ${BCRYPT_MAX_UTF8_BYTES} UTF-8 bytes.`
+  )
   .regex(/[a-z]/, "Password must include at least one lowercase letter.")
   .regex(/[A-Z]/, "Password must include at least one uppercase letter.")
   .regex(/[0-9]/, "Password must include at least one number.")
@@ -37,5 +45,8 @@ export const loginSchema = z.object({
   password: z
     .string({ error: "Password is required." })
     .min(1, "Password is required.")
-    .max(72, "Invalid password length."),
+    .refine(
+      withinBcryptByteLimit,
+      `Password must be at most ${BCRYPT_MAX_UTF8_BYTES} UTF-8 bytes.`
+    ),
 });

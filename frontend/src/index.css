@@ -1,64 +1,111 @@
 @import "tailwindcss";
 
-@theme {
-  --color-canvas: #F7F8FA;
-  --color-surface: #FFFFFF;
-  --color-primary: #365D89;
-  --color-primary-hover: #2B4B6F;
-  --color-accent: #E9F0F7;
-  --color-success: #568779;
-  --color-success-soft: #EEF4F2;
-  --color-ink: #23384D;
-  --color-muted: #64748B;
-  --color-line: #E2E8F0;
+:root {
+  color-scheme: light;
+  --pp-bg: #F7F8FA;
+  --pp-surface: #FFFFFF;
+  --pp-surface-alt: #F7F8FA;
+  --pp-primary: #365D89;
+  --pp-primary-hover: #2B4B6F;
+  --pp-primary-fg: #FFFFFF;
+  --pp-accent: #E9F0F7;
+  --pp-success: #568779;
+  --pp-success-soft: #EEF4F2;
+  --pp-success-border: #C7DDD6;
+  --pp-success-text: #3F6B5F;
+  --pp-warn: #B7833B;
+  --pp-warn-soft: #FBF6EC;
+  --pp-warn-border: #EAD9BC;
+  --pp-warn-text: #8A5D24;
+  --pp-danger: #B85C5C;
+  --pp-danger-soft: #FDF3F3;
+  --pp-danger-border: #E9CACA;
+  --pp-danger-text: #8E3C3C;
+  --pp-ink: #23384D;
+  --pp-muted: #64748B;
+  --pp-border: #E2E8F0;
+  --pp-border-strong: #CBD5E1;
+  --pp-overlay: rgba(35, 56, 77, 0.35);
+  --pp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html.dark {
+  color-scheme: dark;
+  --pp-bg: #111827;
+  --pp-surface: #1F2937;
+  --pp-surface-alt: #172030;
+  --pp-primary: #93B4DF;
+  --pp-primary-hover: #7DA4D6;
+  --pp-primary-fg: #0F172A;
+  --pp-accent: #263549;
+  --pp-success: #7EB5A4;
+  --pp-success-soft: #1B312B;
+  --pp-success-border: #2F564B;
+  --pp-success-text: #A2D2C3;
+  --pp-warn: #E2B86B;
+  --pp-warn-soft: #312614;
+  --pp-warn-border: #594420;
+  --pp-warn-text: #ECD09A;
+  --pp-danger: #E08787;
+  --pp-danger-soft: #361E1E;
+  --pp-danger-border: #5D3131;
+  --pp-danger-text: #F0B1B1;
+  --pp-ink: #F1F5F9;
+  --pp-muted: #94A3B8;
+  --pp-border: #334155;
+  --pp-border-strong: #475569;
+  --pp-overlay: rgba(2, 6, 23, 0.65);
+  --pp-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 @layer base {
-  html {
-    background-color: #F7F8FA;
-    color: #23384D;
+  html,
+  body {
+    background-color: var(--pp-bg);
+    color: var(--pp-ink);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
       Arial, sans-serif;
-  }
-
-  body {
-    background-color: #F7F8FA;
-    color: #23384D;
     line-height: 1.5;
   }
 
   :focus-visible {
-    outline: 2px solid #365D89;
+    outline: 2px solid var(--pp-primary);
     outline-offset: 2px;
   }
 }
 
 .pp-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
+  background-color: var(--pp-surface);
+  border: 1px solid var(--pp-border);
   border-radius: 0.75rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--pp-shadow);
 }
 
 .pp-input {
   width: 100%;
   border-radius: 0.5rem;
-  border: 1px solid #E2E8F0;
-  background-color: #FFFFFF;
+  border: 1px solid var(--pp-border);
+  background-color: var(--pp-surface);
   padding: 0.625rem 0.75rem;
   font-size: 0.875rem;
-  color: #23384D;
+  color: var(--pp-ink);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .pp-input::placeholder {
-  color: #94A3B8;
+  color: var(--pp-muted);
+  opacity: 0.75;
 }
 
 .pp-input:focus {
   outline: none;
-  border-color: #365D89;
-  box-shadow: 0 0 0 3px #E9F0F7;
+  border-color: var(--pp-primary);
+  box-shadow: 0 0 0 3px var(--pp-accent);
+}
+
+.pp-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .pp-btn-primary {
@@ -67,17 +114,17 @@
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.5rem;
-  background-color: #365D89;
+  background-color: var(--pp-primary);
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #FFFFFF;
+  color: var(--pp-primary-fg);
   transition: background-color 150ms ease;
   cursor: pointer;
 }
 
 .pp-btn-primary:hover:not(:disabled) {
-  background-color: #2B4B6F;
+  background-color: var(--pp-primary-hover);
 }
 
 .pp-btn-primary:disabled {
@@ -91,22 +138,46 @@
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid #E2E8F0;
-  background-color: #FFFFFF;
+  border: 1px solid var(--pp-border);
+  background-color: var(--pp-surface);
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #23384D;
+  color: var(--pp-ink);
   transition: background-color 150ms ease, border-color 150ms ease;
   cursor: pointer;
 }
 
 .pp-btn-secondary:hover:not(:disabled) {
-  background-color: #F7F8FA;
-  border-color: #CBD5E1;
+  background-color: var(--pp-surface-alt);
+  border-color: var(--pp-border-strong);
 }
 
 .pp-btn-secondary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.pp-badge-success {
+  border: 1px solid var(--pp-success-border);
+  background-color: var(--pp-success-soft);
+  color: var(--pp-success-text);
+}
+
+.pp-badge-warn {
+  border: 1px solid var(--pp-warn-border);
+  background-color: var(--pp-warn-soft);
+  color: var(--pp-warn-text);
+}
+
+.pp-badge-danger {
+  border: 1px solid var(--pp-danger-border);
+  background-color: var(--pp-danger-soft);
+  color: var(--pp-danger-text);
+}
+
+.pp-badge-info {
+  border: 1px solid var(--pp-border-strong);
+  background-color: var(--pp-accent);
+  color: var(--pp-primary);
 }

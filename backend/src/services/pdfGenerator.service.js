@@ -5,6 +5,7 @@ import { renderResumeHtml } from "./resumeTemplate.js";
 
 const DEFAULT_LAUNCH_TIMEOUT_MS = 30_000;
 const DEFAULT_RENDER_TIMEOUT_MS = 20_000;
+const DEFAULT_QUEUE_TIMEOUT_MS = 25_000;
 const DEFAULT_MAX_CONCURRENT = 1;
 const DEFAULT_MAX_QUEUE = 5;
 
@@ -96,6 +97,7 @@ export function createPdfRenderer(options = {}) {
   const maxQueue = options.maxQueue ?? DEFAULT_MAX_QUEUE;
   const launchTimeoutMs = options.launchTimeoutMs ?? DEFAULT_LAUNCH_TIMEOUT_MS;
   const renderTimeoutMs = options.renderTimeoutMs ?? DEFAULT_RENDER_TIMEOUT_MS;
+  const queueTimeoutMs = options.queueTimeoutMs ?? DEFAULT_QUEUE_TIMEOUT_MS;
   const renderFn = options.renderFn ?? defaultRenderHtmlToPdf;
 
   let active = 0;
@@ -103,20 +105,23 @@ export function createPdfRenderer(options = {}) {
   const queue = [];
 
   function runNext() {
-    if (active >= maxConcurrent || queue.length === 0) {
-      return;
-    }
-    const job = queue.shift();
-    active += 1;
-    if (active > peakActive) peakActive = active;
+    while (active < maxConcurrent && queue.length > 0) {
+      const job = queue.shift();
+      if (job.expired) {
+        continue;
+      }
+      clearTimeout(job.queueTimer);
+      active += 1;
+      if (active > peakActive) peakActive = active;
 
-    Promise.resolve()
-      .then(() => renderFn(job.html, { launchTimeoutMs, renderTimeoutMs }))
-      .then(job.resolve, job.reject)
-      .finally(() => {
-        active -= 1;
-        runNext();
-      });
+      Promise.resolve()
+        .then(() => renderFn(job.html, { launchTimeoutMs, renderTimeoutMs }))
+        .then(job.resolve, job.reject)
+        .finally(() => {
+          active -= 1;
+          runNext();
+        });
+    }
   }
 
   function renderHtml(html) {
@@ -131,7 +136,23 @@ export function createPdfRenderer(options = {}) {
     }
 
     return new Promise((resolve, reject) => {
-      queue.push({ html, resolve, reject });
+      const job = { html, resolve, reject, expired: false, queueTimer: null };
+      if (active >= maxConcurrent && queueTimeoutMs > 0) {
+        job.queueTimer = setTimeout(() => {
+          job.expired = true;
+          const idx = queue.indexOf(job);
+          if (idx !== -1) queue.splice(idx, 1);
+          reject(
+            new AppError(
+              "PDF export request timed out while waiting in queue. Please try again.",
+              503,
+              "PDF_QUEUE_TIMEOUT"
+            )
+          );
+        }, queueTimeoutMs);
+        job.queueTimer.unref?.();
+      }
+      queue.push(job);
       runNext();
     });
   }

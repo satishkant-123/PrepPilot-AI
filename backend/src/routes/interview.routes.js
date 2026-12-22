@@ -13,6 +13,7 @@ import {
   previewResume,
   updateResume,
 } from "../controllers/resume.controller.js";
+import { aiConcurrencyGuard, globalAiRateLimiter } from "../middleware/aiGuard.middleware.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { aiRateLimiter } from "../middleware/rateLimit.middleware.js";
 import { uploadResumeMiddleware } from "../middleware/upload.middleware.js";
@@ -34,14 +35,20 @@ import {
   updateResumeBodySchema,
 } from "../validators/resume.validator.js";
 
-export function createInterviewRouter({ rateLimiter = aiRateLimiter } = {}) {
+export function createInterviewRouter({
+  rateLimiter = aiRateLimiter,
+  globalLimiter = globalAiRateLimiter,
+  concurrencyGuard = aiConcurrencyGuard.middleware,
+} = {}) {
   const router = Router();
 
   router.use(authenticate);
 
   router.post(
     "/",
+    globalLimiter,
     rateLimiter,
+    concurrencyGuard,
     uploadResumeMiddleware,
     validateBody(createInterviewSchema),
     createInterview
@@ -60,7 +67,9 @@ export function createInterviewRouter({ rateLimiter = aiRateLimiter } = {}) {
   // Tailored resume & Puppeteer PDF export (strictly scoped to owned report)
   router.post(
     "/:reportId/resume",
+    globalLimiter,
     rateLimiter,
+    concurrencyGuard,
     validateParams(reportIdParamSchema),
     validateBody(generateResumeBodySchema),
     generateResume

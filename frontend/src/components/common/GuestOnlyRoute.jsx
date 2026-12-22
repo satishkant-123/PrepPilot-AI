@@ -8,7 +8,7 @@ export function GuestOnlyRoute({ children }) {
   if (isBootstrapping) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center" role="status">
-        <Loader2 className="h-4 w-4 animate-spin text-[#365D89]" aria-hidden="true" />
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--pp-primary)]" aria-hidden="true" />
       </div>
     );
   }

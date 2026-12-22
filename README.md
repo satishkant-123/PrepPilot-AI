@@ -6,7 +6,8 @@ PrepPilot AI is a full-stack resume analysis and interview preparation platform 
 
 ## Features
 
-- **Account Authentication & Session Management:** Registration, login, logout, HTTP-only `SameSite=Lax` JWT cookies (`Secure` in production), `bcryptjs` password hashing, MongoDB TTL `TokenBlacklist` revocation, and `Origin`/`Referer` CSRF protection.
+- **Light & Dark Mode:** Defaults to Light Mode with a Sun/Moon toggle in the header/sidebar (`ThemeContext`, CSS variables, external `theme-init.js` keeping Helmet `script-src 'self'` strict). Only the `"light"`/`"dark"` preference (`preppilot_theme`) is stored in `localStorage`; auth tokens remain strictly in HTTP-only cookies. Resume preview and PDF exports always stay white.
+- **Account Authentication & Session Management:** Registration, login, logout (distinguishes invalid/expired JWT from `TokenBlacklist` DB write failures), HTTP-only `SameSite=Lax` JWT cookies (`Secure` in production), `bcryptjs` password hashing with 72 UTF-8 byte enforcement, `Cache-Control: no-store` on private responses, and `Origin`/`Referer` CSRF protection.
 - **Resume PDF Upload & Parsing:** In-memory Multer upload (`.pdf` only, MIME + `%PDF-` magic-byte checks, 5 MB / 20-page / 15s limits), text extraction via `pdf-parse` v2, and graceful scanned/image-only PDF handling (OCR not enabled).
 - **AI Interview Report Generation:** Structured JSON analysis powered by Google Gemini (`GEMINI_MODEL`, verified with `gemini-3.5-flash-lite`) and Zod v4 validation:
   - Target role & AI-generated match score estimate (explicitly labeled as an estimate, not a verified ATS score)
@@ -16,7 +17,8 @@ PrepPilot AI is a full-stack resume analysis and interview preparation platform 
   - Day-by-day preparation roadmap with persistent task completion checkboxes
   - Actionable resume improvement recommendations
 - **Report History Management:** Search, score filters, sorting, pagination, and confirmed deletion (cascading to linked tailored resumes).
-- **AI Tailored Resume Builder & PDF Export:** Editable sections (`Contact`, `Summary`, `Technical Skills`, `Work Experience`, `Projects`, `Education`, `Certifications`, `Achievements`), local-only contact info (never sent to Gemini), `Modern` and `Classic` original A4 HTML/CSS templates, sandboxed live preview, and Puppeteer PDF export with bounded concurrency (`maxConcurrent: 1`).
+- **AI Tailored Resume Builder & PDF Export:** Editable sections (`Contact`, `Summary`, `Technical Skills`, `Work Experience`, `Projects`, `Education`, `Certifications`, `Achievements`), local-only contact info (never sent to Gemini), `Modern` and `Classic` original A4 HTML/CSS templates, white-background sandboxed live preview, and Puppeteer PDF export with bounded concurrency (`maxConcurrent: 1`) and queue timeout expiry.
+- **Privacy & AI Timeout Notes:** Raw PDF binaries are processed in memory and not saved; extracted resume text, job descriptions, and generated reports are stored in MongoDB under the user's account. Automated email/phone redaction is best-effort and limited — other personal details inside uploaded text may still be sent to Google Gemini. Client-side `abortSignal` timeout cancellation aborts the local HTTP request only and does not guarantee cancellation on Google's servers or avoidance of usage charges.
 
 ---
 
@@ -156,6 +158,8 @@ AUTH_RATE_LIMIT_WINDOW_MS=900000
 AUTH_RATE_LIMIT_MAX=15
 AI_RATE_LIMIT_WINDOW_MS=900000
 AI_RATE_LIMIT_MAX=10
+AI_GLOBAL_RATE_LIMIT_MAX=60
+AI_MAX_CONCURRENT=4
 COOKIE_SAME_SITE=lax
 COOKIE_SECURE=false
 PUPPETEER_CACHE_DIR=

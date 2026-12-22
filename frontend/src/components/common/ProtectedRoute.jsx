@@ -9,8 +9,8 @@ export function ProtectedRoute({ children }) {
   if (isBootstrapping) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center" role="status">
-        <div className="flex items-center gap-2.5 text-sm text-[#64748B]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#365D89]" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 text-sm text-[var(--pp-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[var(--pp-primary)]" aria-hidden="true" />
           <span>Checking session...</span>
         </div>
       </div>

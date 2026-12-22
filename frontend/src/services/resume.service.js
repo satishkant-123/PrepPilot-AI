@@ -2,7 +2,8 @@ import { api } from "./api";
 
 export async function generateTailoredResume(reportId, payload = {}) {
   const response = await api.post(`/interviews/${reportId}/resume`, payload, {
-    timeout: 60_000,
+    // Exceeds backend's 55s total Gemini deadline
+    timeout: 70_000,
   });
   return response.data;
 }
@@ -36,7 +37,8 @@ export async function downloadTailoredResumePdf(reportId, template) {
     { template },
     {
       responseType: "blob",
-      timeout: 60_000,
+      // Exceeds backend PDF queue (25s) + launch (30s) + render (20s) worst-case budget
+      timeout: 80_000,
     }
   );
 

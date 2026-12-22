@@ -1,79 +1,48 @@
-# Final Verification Report — PrepPilot AI (Phase 6)
+# Final Verification Report — PrepPilot AI (Phase 7.2)
 
-> **Overall Readiness:** **Ready for GitHub Push & Initial Render Deployment** — with **two honest environment-dependent verifications** pending post-deploy (Linux container Chromium launch on Render, since Docker is not installed locally, and manual visual browser walkthrough).
-
----
-
-## 1. Phase 6 UI/UX Redesign Summary
-
-Applied a light, minimal, mature editorial palette across every page and component (replacing all previous dark backgrounds, gradients, and decorative styling):
-
-- **Palette:** `#F7F8FA` canvas, `#FFFFFF` cards, `#365D89` primary steel-blue, `#E9F0F7` soft accent, `#568779` muted sage success, `#23384D` primary text, `#64748B` secondary text, `#E2E8F0` borders.
-- **Navigation:** Clean fixed left sidebar (`Dashboard`, `New Analysis`, `Report History`, `Resume Builder`, user footer + Sign out) for authenticated desktop views, collapsible mobile topbar drawer, and minimal public topbar.
-- **Content Integrity:** Zero fake stats, zero fake testimonials, restrained icons, clear AI-estimate disclaimers, and a proper light-themed `NotFoundPage` (`404`).
+> **Overall Readiness:** **Ready for initial single-service Render deployment** (pending Linux container Chromium verification on Render, since Docker is not installed locally).
 
 ---
 
-## 2. Critical Bug Found & Fixed During Phase 6 Verification
+## 1. Phase 7.2 Summary
 
-- **Bug:** On the single-service production server (`http://localhost:3000`), global `cors()` middleware ran **before** `express.static(frontend/dist)`. Because Vite emits `crossorigin` `<script type="module">` and `<link rel="stylesheet">` tags, browsers sent `Origin: http://localhost:3000`, which failed CORS against local `CLIENT_ORIGIN=http://localhost:5173` and returned `403` JSON — rendering a blank page!
-- **Fix:**
-  1. Mounted `express.static(FRONTEND_DIST_DIR)` **before** API CORS in `backend/src/app.js`.
-  2. Scoped `cors()` strictly to `/api` and permitted the request's own same-origin `${req.protocol}://${req.get("host")}` alongside normalized `env.allowedOrigins` (trailing slashes stripped).
-  3. Added regression test in `backend/tests/health.test.js`.
-- **Verified Live (`http://localhost:3000`):**
-  - `GET /` → `200`
-  - `GET /assets/index-*.js` (with `Origin: http://localhost:3000`) → **`200 text/javascript; charset=utf-8`**
-  - `GET /assets/index-*.css` (with `Origin: http://localhost:3000`) → **`200 text/css; charset=utf-8`**
-  - `GET /api/health` (same origin) → **`200 ok` (`database.ready: true`)**
-  - `GET /api/health` (untrusted `Origin: https://evil.example.com`) → **`403`**
-  - `GET /does-not-exist` → **`200 text/html`** (React Router SPA shell)
+### Part A — Optional Light / Dark Mode
+- **Default Theme:** Light (`#F7F8FA` background, `#FFFFFF` surface, `#365D89` primary, `#23384D` text, `#64748B` muted, `#E2E8F0` border, `#568779` success).
+- **Dark Theme:** `#111827` background, `#1F2937` surface, `#93B4DF` primary accent, `#F1F5F9` text, `#94A3B8` muted, `#334155` border, `#7EB5A4` success.
+- **Management:** `ThemeContext` + `useTheme()` + `ThemeToggle` (`Sun` / `Moon` icons) in public topbar, desktop sidebar, and mobile topbar.
+- **Flash-Free & CSP-Clean:** External `/theme-init.js` script in `frontend/public/theme-init.js` keeps Helmet's `script-src 'self'` strict (`0` CSP errors).
+- **Storage Hygiene:** Only `preppilot_theme` (`"light"` / `"dark"`) is stored in `localStorage`. Auth tokens remain strictly in HTTP-only cookies.
+- **Resume Preview & PDFs:** Both `Modern` and `Classic` templates and the preview iframe explicitly stay white (`#FFFFFF`) regardless of app theme.
+
+### Part B — Independent Audit Fixes
+1. **Logout revocation failure handling:** `auth.controller.js` separates invalid/expired JWT errors from MongoDB `TokenBlacklist` write errors (returns `503 LOGOUT_REVOCATION_FAILED` instead of falsely returning `200`).
+2. **Bcrypt 72 UTF-8 byte limit:** `auth.validator.js` enforces `Buffer.byteLength(password, "utf8") <= 72` on both registration and login (tested with multi-byte emoji password).
+3. **`Cache-Control: no-store`:** Applied via `noStore.middleware.js` to `/api/auth` and `/api/interviews` (auth, reports, tailored resume, preview, and PDF).
+4. **Aligned timeouts & PDF queue expiry:** Backend AI total deadline capped at `55s` (`35s` per attempt); frontend Axios AI timeout set to `70s` and PDF export timeout to `80s`. Queued PDF jobs expire cleanly after `25s` (`503 PDF_QUEUE_TIMEOUT`) without executing `renderFn`.
+5. **Gemini `AbortSignal` caveat:** Updated comments & `README.md` to state honestly that client-side `abortSignal` cancels only the local HTTP request and does not guarantee cancellation or billing avoidance on Google's servers.
+6. **Global AI quota & concurrency guard:** Added `aiGuard.middleware.js` (`AI_GLOBAL_RATE_LIMIT_MAX=60`, `AI_MAX_CONCURRENT=4`) alongside per-user `aiRateLimiter`.
+7. **Stale Resume Builder guards:** Added `activeReportIdRef` + operation token checks to ignore stale responses after switching reports, disabled conflicting actions while busy, and added `ConfirmModal` before destructive Regenerate.
+8. **Honest privacy notice:** Updated `LandingPage` and `NewAnalysisPage` to explain that extracted resume text, job descriptions, and reports are stored in MongoDB, and email/phone redaction is best-effort and limited.
+9. **Oversized JSON HTTP `413`:** `error.middleware.js` returns `413 PAYLOAD_TOO_LARGE` instead of `500` for `entity.too.large`.
 
 ---
 
-## 3. Actual Test & Security Matrix
+## 2. Actual Verification Matrix
 
 | Check | Status | Details |
 | --- | --- | --- |
-| Backend regression suite (`health`, `auth`, `resume`, `pdfParser`) | **PASS (51/51)** | Ran live against MongoDB Atlas `preppilot_ai` & `gemini-3.5-flash-lite`, zero deprecation warnings |
-| Post-fix `health.test.js` (incl. static asset `Origin` regression test) | **PASS (13/13)** | Verified `352ms` |
-| Single-service HTTP asset & CORS check (`localhost:3000`) | **PASS** | JS/CSS `200`, same-origin API `200`, evil origin `403`, SPA fallback `200` |
-| Frontend production build (`npm --prefix frontend run build`) | **PASS** | Built cleanly in `875ms` (`index-mS15Z33-.css` `29.30 kB`, `index-DvUkeE_e.js` `420.08 kB`) |
+| Backend test suite (`auditFixes`, `auth`, `health`, `interviews`, `pdfParser` non-live, `resume`) | **PASS (64/64)** | Includes live MongoDB Atlas `preppilot_ai`, live PDF + Gemini CRUD test, Unicode byte limit, `413`, `no-store`, logout DB failure `503`, AI concurrency guard, and expired PDF queue job |
+| Frontend production build (`npm --prefix frontend run build`) | **PASS** | Built cleanly in `815ms` (`dist/assets/index-MLyokuMk.css`, `index-D6F_XdFs.js`) |
 | `npm audit` (backend & frontend) | **PASS** | **0 vulnerabilities** in both packages |
-| Repository secret scan (outside ignored `backend/.env`) | **PASS** | `SECRET_SCAN_CLEAN` — no `AIza`, `mongodb+srv://` credentials, `sk-`, `AQ.`, or JWT tokens found |
-| `.gitignore` excludes `backend/.env` & allows `.env.example` | **PASS** | Verified in Phase 3 via isolated `git check-ignore` |
-| macOS sandboxed Puppeteer PDF export (`modern` & `classic`) | **PASS** | Verified selectable text via `pdf-parse` v2 (`sample-modern-resume.pdf`, `sample-classic-resume.pdf`) |
-| Linux Docker image build & Chromium sandbox launch | **NOT TESTED** | `docker` is not installed locally (`DOCKER_NOT_INSTALLED`). `Dockerfile` uses non-root user + Debian `chromium` without `--no-sandbox` |
-| Automated visual screenshot tour of redesigned UI | **NOT TESTED (Canceled)** | Browser subagent was canceled by user after discovering the CORS bug (which was fixed & verified via HTTP). Use the manual checklist below |
-| GitHub push / Render live deployment | **NOT TESTED** | Explicitly excluded until user approval |
+| Headless Chromium Light/Dark Mode & persistence check | **PASS** | Verified `#F7F8FA` (`rgb(247, 248, 250)`) light, `#111827` (`rgb(17, 24, 39)`) dark, reload persistence, `localStorage` keys = `["preppilot_theme"]`, `mobileOverflow: false` (`390×844`), and **`CSP_ERRORS: 0`** |
+| White-background PDF template check | **PASS** | Both `modern` and `classic` templates specify `background: #ffffff;` and preview container forces `bg-white` |
+| Tracked `.env` & secret check | **PASS** | `TRACKED_ENV_CHECK: CLEAN`, zero secrets in committed files |
+| Linux Docker image build & Chromium sandbox on Render | **NOT TESTED** | `docker` not installed locally; verify PDF export after first Render deploy |
+| Authenticated interactive E2E visual tour in browser | **NOT TESTED** | Kept lightweight per instructions; run manual checklist below after Render deploy |
 
 ---
 
-## 4. Deployment Artifacts Created
+## 3. Remaining Deployment-Dependent Checks
 
-- `Dockerfile` — Multi-stage Node 24 slim build (`frontend/dist` + `backend/` prod deps + Debian `chromium` + non-root `preppilot` user)
-- `.dockerignore` — Excludes `node_modules`, `.env*`, docs, and local reports
-- `render.yaml` — Single Docker Web Service Blueprint (`/api/health`, dynamic `PORT`, `COOKIE_SAME_SITE=lax`, `COOKIE_SECURE=true`)
-- `DEPLOYMENT_GUIDE.md` — Exact Atlas, GitHub, and Render deployment guide
-- `DEPLOYMENT_CHECKLIST.md` — Pre-push and post-deploy verification checklist
-- `README.md` — Complete project documentation
-
----
-
-## 5. Manual Visual & End-to-End Browser Checklist
-
-Since the browser subagent was canceled after catching the CORS bug, run this quick 2-minute check locally or right after deploying:
-1. Run `npm --prefix backend start` and open `http://localhost:3000/`.
-2. Confirm light `#F7F8FA` / `#FFFFFF` / `#365D89` landing page renders with `API Status: Operational`.
-3. Register or log in → confirm left sidebar appears on `/dashboard` (collapses to mobile menu drawer when narrow).
-4. Submit a text-based PDF resume + JD on `/analyze` → verify report tabs, score ring, skill gaps, Q&A expand/collapse, and roadmap checkbox persistence after reload.
-5. Open `/reports/:id/resume`, edit a section, save, switch `Modern` ↔ `Classic`, download PDF, and confirm selectable text.
-6. Confirm delete modal removes the test report from `/history` and sign out returns to `/login`.
-
----
-
-## 6. Remaining Blockers / Risks
-
-- **None blocking GitHub push.**
-- **Verify on first Render deploy:** Check whether Render's container runtime allows Debian `chromium` to launch with its default sandbox under non-root user `preppilot` (free tier memory is 512 MB; concurrency is capped at `1`). If restricted user namespaces block Chromium on Render's free tier, evaluate a reviewed fallback rather than blindly adding `--no-sandbox`.
-- **Local `.git`:** Initialize Git locally and run `git status` / `git diff --cached` before pushing.
+- Verify `POST /api/interviews/:reportId/resume/pdf` on Render's Linux container runtime (non-root `preppilot` user, Debian `chromium`, 512 MB free-tier memory, default sandbox enabled — do **not** blindly pass `--no-sandbox`).
+- Walk through [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) after deploying: `/api/health` (`200`), register/login cookie persistence, Light/Dark toggle, upload & report generation, roadmap persistence, Resume Builder edit/save/regenerate confirm, and PDF export.

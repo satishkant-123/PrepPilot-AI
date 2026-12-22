@@ -52,8 +52,11 @@ export function ReportHistoryPage() {
         },
       });
     } catch (err) {
-      const parsed = extractApiError(err, "Unable to load report history.");
-      setState((prev) => ({ ...prev, loading: false, error: parsed.message }));
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: extractApiError(err, "Unable to load report history.").message,
+      }));
     }
   }, [page, search, minScore, sortBy]);
 
@@ -84,8 +87,10 @@ export function ReportHistoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#23384D]">Report History</h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--pp-ink)]">
+            Report History
+          </h1>
+          <p className="mt-1 text-sm text-[var(--pp-muted)]">
             Search, filter, revisit, or remove saved interview preparation reports.
           </p>
         </div>
@@ -99,7 +104,7 @@ export function ReportHistoryPage() {
       <div className="pp-card p-4 grid gap-3 sm:grid-cols-4">
         <div className="relative sm:col-span-2">
           <Search
-            className="h-4 w-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2"
+            className="h-4 w-4 text-[var(--pp-muted)] absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <input
@@ -146,26 +151,23 @@ export function ReportHistoryPage() {
       </div>
 
       {state.error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-[#E9CACA] bg-[#FDF3F3] px-4 py-3 text-sm text-[#8E3C3C]"
-        >
+        <div role="alert" className="pp-badge-danger flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
           <span>{state.error}</span>
         </div>
       )}
 
       {state.loading && (
-        <div className="pp-card flex items-center justify-center py-12 text-sm text-[#64748B]">
-          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#365D89]" aria-hidden="true" />
+        <div className="pp-card flex items-center justify-center py-12 text-sm text-[var(--pp-muted)]">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-[var(--pp-primary)]" aria-hidden="true" />
           Loading report history...
         </div>
       )}
 
       {!state.loading && state.reports.length === 0 && (
         <div className="pp-card p-10 text-center space-y-2">
-          <h2 className="text-base font-semibold text-[#23384D]">No matching reports</h2>
-          <p className="text-sm text-[#64748B]">
+          <h2 className="text-base font-semibold text-[var(--pp-ink)]">No matching reports</h2>
+          <p className="text-sm text-[var(--pp-muted)]">
             {search || minScore
               ? "Try clearing your search term or score filter."
               : "Create your first interview analysis to build your history."}
@@ -182,32 +184,30 @@ export function ReportHistoryPage() {
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="truncate text-[15px] font-semibold text-[#23384D]">
+                      <h2 className="truncate text-[15px] font-semibold text-[var(--pp-ink)]">
                         {report.targetRole || report.title}
                       </h2>
-                      <p className="text-xs text-[#64748B] mt-0.5">
+                      <p className="text-xs text-[var(--pp-muted)] mt-0.5">
                         {report.company ? `${report.company} · ` : ""}
                         {formatDate(report.createdAt)}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums ${scoreMeta.badgeClass}`}
-                    >
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums ${scoreMeta.badgeClass}`}>
                       {report.matchScore}%
                     </span>
                   </div>
                   {report.summary && (
-                    <p className="text-sm text-[#64748B] line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-[var(--pp-muted)] line-clamp-2 leading-relaxed">
                       {report.summary}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--pp-border)]">
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(report)}
-                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[#A04747] hover:bg-[#FDF3F3] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[var(--pp-danger-text)] hover:bg-[var(--pp-danger-soft)] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Delete
@@ -215,7 +215,7 @@ export function ReportHistoryPage() {
 
                   <Link
                     to={`/reports/${report._id}`}
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[#365D89] hover:underline"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-[var(--pp-primary)] hover:underline"
                   >
                     Open report
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -229,7 +229,7 @@ export function ReportHistoryPage() {
 
       {!state.loading && state.pagination.totalPages > 1 && (
         <div className="flex items-center justify-between pt-1">
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-[var(--pp-muted)]">
             Page {state.pagination.page} of {state.pagination.totalPages} (
             {state.pagination.totalItems} total)
           </p>

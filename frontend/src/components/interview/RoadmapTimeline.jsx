@@ -23,14 +23,14 @@ export function RoadmapTimeline({
     <div className="space-y-4">
       <div className="pp-card p-4 space-y-2.5">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-medium text-[#23384D]">Completion Progress</span>
-          <span className="font-medium text-[#568779] tabular-nums">
+          <span className="font-medium text-[var(--pp-ink)]">Completion Progress</span>
+          <span className="font-medium text-[var(--pp-success-text)] tabular-nums">
             {completedCount} of {totalTasks} completed ({progressPct}%)
           </span>
         </div>
-        <div className="h-2 w-full rounded-full bg-[#E9F0F7] overflow-hidden">
+        <div className="h-2 w-full rounded-full bg-[var(--pp-accent)] overflow-hidden">
           <div
-            className="h-full rounded-full bg-[#568779] transition-all"
+            className="h-full rounded-full bg-[var(--pp-success)] transition-all"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -40,10 +40,10 @@ export function RoadmapTimeline({
         {preparationPlan.map((dayItem) => (
           <section key={dayItem.day} className="pp-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-md bg-[#E9F0F7] text-xs font-semibold text-[#365D89]">
+              <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-md bg-[var(--pp-accent)] text-xs font-semibold text-[var(--pp-primary)]">
                 Day {dayItem.day}
               </span>
-              <h3 className="text-sm font-semibold text-[#23384D]">{dayItem.focus}</h3>
+              <h3 className="text-sm font-semibold text-[var(--pp-ink)]">{dayItem.focus}</h3>
             </div>
 
             <ul className="space-y-1.5">
@@ -60,18 +60,18 @@ export function RoadmapTimeline({
                       onClick={() => onToggleTask(taskKey, !checked)}
                       className={`w-full flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition cursor-pointer ${
                         checked
-                          ? "border-[#C7DDD6] bg-[#EEF4F2] text-[#64748B] line-through"
-                          : "border-[#E2E8F0] bg-[#FFFFFF] text-[#23384D] hover:bg-[#F7F8FA]"
+                          ? "border-[var(--pp-success-border)] bg-[var(--pp-success-soft)] text-[var(--pp-muted)] line-through"
+                          : "border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-ink)] hover:bg-[var(--pp-surface-alt)]"
                       } disabled:opacity-60`}
                     >
                       {checked ? (
                         <CheckSquare
-                          className="h-4 w-4 mt-0.5 shrink-0 text-[#568779]"
+                          className="h-4 w-4 mt-0.5 shrink-0 text-[var(--pp-success)]"
                           aria-hidden="true"
                         />
                       ) : (
                         <Square
-                          className="h-4 w-4 mt-0.5 shrink-0 text-[#94A3B8]"
+                          className="h-4 w-4 mt-0.5 shrink-0 text-[var(--pp-muted)]"
                           aria-hidden="true"
                         />
                       )}

@@ -4,7 +4,7 @@ export function ConfirmModal({
   open,
   title,
   description,
-  confirmLabel = "Delete",
+  confirmLabel = "Confirm",
   loading = false,
   onCancel,
   onConfirm,
@@ -13,18 +13,18 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#23384D]/35 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--pp-overlay)] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-6 shadow-lg">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FEF2F2] text-[#B91C1C]">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--pp-danger-soft)] text-[var(--pp-danger-text)]">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             </span>
-            <h2 id="confirm-modal-title" className="text-base font-semibold text-[#23384D]">
+            <h2 id="confirm-modal-title" className="text-base font-semibold text-[var(--pp-ink)]">
               {title}
             </h2>
           </div>
@@ -33,13 +33,13 @@ export function ConfirmModal({
             onClick={onCancel}
             disabled={loading}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#23384D]"
+            className="rounded-lg p-1 text-[var(--pp-muted)] hover:bg-[var(--pp-surface-alt)] hover:text-[var(--pp-ink)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-3 text-sm text-[#64748B] leading-relaxed">{description}</p>
+        <p className="mt-3 text-sm text-[var(--pp-muted)] leading-relaxed">{description}</p>
 
         <div className="mt-6 flex items-center justify-end gap-2.5">
           <button type="button" onClick={onCancel} disabled={loading} className="pp-btn-secondary">

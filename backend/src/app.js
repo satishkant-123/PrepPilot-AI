@@ -7,6 +7,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
+import { noStore } from "./middleware/noStore.middleware.js";
 import { originGuard } from "./middleware/originGuard.middleware.js";
 import { apiRateLimiter } from "./middleware/rateLimit.middleware.js";
 import { authRouter, createAuthRouter } from "./routes/auth.routes.js";
@@ -82,10 +83,12 @@ export function createApp({
   app.use("/api/health", healthRouter);
   app.use(
     "/api/auth",
+    noStore,
     customAuthRateLimiter ? createAuthRouter({ rateLimiter: customAuthRateLimiter }) : authRouter
   );
   app.use(
     "/api/interviews",
+    noStore,
     customAiRateLimiter
       ? createInterviewRouter({ rateLimiter: customAiRateLimiter })
       : interviewRouter
