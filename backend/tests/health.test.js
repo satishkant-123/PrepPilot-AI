@@ -7,6 +7,7 @@ import {
   getMissingEnvWarnings,
   loadEnv,
 } from "../src/config/env.js";
+import { createApiRateLimiter } from "../src/middleware/rateLimit.middleware.js";
 import { InterviewReport } from "../src/models/interviewReport.model.js";
 import { TokenBlacklist } from "../src/models/tokenBlacklist.model.js";
 import { User } from "../src/models/user.model.js";
@@ -67,6 +68,28 @@ describe("Health & Express 5 scaffold", () => {
     assert.equal(res.status, 400);
     assert.equal(res.body.code, "INVALID_JSON");
   });
+
+  it("excludes GET /api/health from global API rate limiting while limiting normal API routes", async () => {
+    const limitedApp = createApp({
+      apiRateLimiter: createApiRateLimiter({ windowMs: 60_000, limit: 2 }),
+    });
+
+    // Repeated GET /api/health requests must never receive 429 (still report DB readiness 503)
+    for (let i = 0; i < 5; i += 1) {
+      const healthRes = await request(limitedApp).get("/api/health");
+      assert.equal(healthRes.status, 503);
+      assert.notEqual(healthRes.status, 429);
+    }
+
+    // Normal API routes must still be throttled after limit is reached
+    const r1 = await request(limitedApp).get("/api/does-not-exist");
+    const r2 = await request(limitedApp).get("/api/does-not-exist");
+    const r3 = await request(limitedApp).get("/api/does-not-exist");
+    assert.equal(r1.status, 404);
+    assert.equal(r2.status, 404);
+    assert.equal(r3.status, 429);
+    assert.equal(r3.body.code, "RATE_LIMITED");
+  });
 });
 
 describe("Environment validation", () => {
@@ -107,12 +130,44 @@ describe("Environment validation", () => {
     const prodConfig = loadEnv({
       NODE_ENV: "production",
       PORT: "3000",
-      MONGO_URI: "mongodb://placeholder",
+      MONGO_URI: "mongodb+srv://placeholder.example.net/preppilot_ai",
       JWT_SECRET: "a".repeat(32),
+      GOOGLE_GENAI_API_KEY: "placeholder-key",
+      CLIENT_ORIGIN: "https://preppilot-ai.example.com",
     });
 
     assert.equal(prodConfig.cookieSecure, true);
     assert.equal(prodConfig.COOKIE_SAME_SITE, "lax");
+    assert.doesNotThrow(() => assertProductionEnv(prodConfig));
+  });
+
+  it("rejects incomplete or insecure production environment settings", () => {
+    const baseProd = {
+      NODE_ENV: "production",
+      PORT: "10000",
+      MONGO_URI: "mongodb+srv://placeholder.example.net/preppilot_ai",
+      JWT_SECRET: "a".repeat(32),
+      GOOGLE_GENAI_API_KEY: "placeholder-key",
+      CLIENT_ORIGIN: "https://preppilot-ai.example.com",
+      COOKIE_SECURE: "true",
+    };
+
+    assert.throws(
+      () => assertProductionEnv(loadEnv({ ...baseProd, GOOGLE_GENAI_API_KEY: "" })),
+      /GOOGLE_GENAI_API_KEY/
+    );
+    assert.throws(
+      () => assertProductionEnv(loadEnv({ ...baseProd, MONGO_URI: "invalid-scheme://host" })),
+      /MONGO_URI/
+    );
+    assert.throws(
+      () => assertProductionEnv(loadEnv({ ...baseProd, CLIENT_ORIGIN: "*" })),
+      /CLIENT_ORIGIN/
+    );
+    assert.throws(
+      () => assertProductionEnv(loadEnv({ ...baseProd, COOKIE_SECURE: "false" })),
+      /COOKIE_SECURE/
+    );
   });
 });
 

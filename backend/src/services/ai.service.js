@@ -197,6 +197,7 @@ export async function generateInterviewReport(input, options = {}) {
             responseMimeType: "application/json",
             responseJsonSchema,
             temperature: 0.3,
+            abortSignal: controller.signal,
           },
         }),
         new Promise((_, reject) => {

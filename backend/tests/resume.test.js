@@ -177,6 +177,28 @@ describe("Resume AI service (mocked deterministic checks)", () => {
       { code: "AI_INVALID_RESPONSE", statusCode: 502 }
     );
   });
+
+  it("cancels underlying Gemini request signal on timeout", async () => {
+    let capturedSignal;
+    const mockClient = {
+      models: {
+        generateContent: ({ config }) => {
+          capturedSignal = config?.abortSignal;
+          return new Promise((resolve) => setTimeout(() => resolve({ text: "{}" }), 500));
+        },
+      },
+    };
+    await assert.rejects(
+      () =>
+        generateTailoredResumeContent(
+          { jobDescription: "Valid JD", resumeText: "Valid resume" },
+          { client: mockClient, timeoutMs: 40, maxRetries: 0 }
+        ),
+      { code: "AI_TIMEOUT", statusCode: 504 }
+    );
+    assert.ok(capturedSignal instanceof AbortSignal);
+    assert.equal(capturedSignal.aborted, true);
+  });
 });
 
 describe("PDF renderer concurrency limits & real Puppeteer A4 export", () => {

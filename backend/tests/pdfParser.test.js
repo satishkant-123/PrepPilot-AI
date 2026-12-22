@@ -241,10 +241,14 @@ describe("Gemini AI service & Zod v4 schema handling", () => {
     );
   });
 
-  it("maps AI request timeout to HTTP 504 AI_TIMEOUT", async () => {
+  it("maps AI request timeout to HTTP 504 AI_TIMEOUT and aborts underlying request signal", async () => {
+    let capturedSignal;
     const mockClient = {
       models: {
-        generateContent: () => new Promise((resolve) => setTimeout(() => resolve({ text: "{}" }), 500)),
+        generateContent: ({ config }) => {
+          capturedSignal = config?.abortSignal;
+          return new Promise((resolve) => setTimeout(() => resolve({ text: "{}" }), 500));
+        },
       },
     };
     await assert.rejects(
@@ -255,6 +259,8 @@ describe("Gemini AI service & Zod v4 schema handling", () => {
         ),
       { code: "AI_TIMEOUT", statusCode: 504 }
     );
+    assert.ok(capturedSignal instanceof AbortSignal, "Expected AbortSignal to be passed to SDK");
+    assert.equal(capturedSignal.aborted, true, "Expected AbortSignal to abort on timeout");
   });
 
   it("maps Gemini safety block/refusal to HTTP 422 AI_REFUSAL", async () => {

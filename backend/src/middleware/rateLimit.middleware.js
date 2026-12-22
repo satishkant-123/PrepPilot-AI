@@ -1,17 +1,27 @@
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env.js";
 
-export const apiRateLimiter = rateLimit({
-  windowMs: env.RATE_LIMIT_WINDOW_MS,
-  limit: env.RATE_LIMIT_MAX,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    success: false,
-    code: "RATE_LIMITED",
-    message: "Too many requests. Please try again later.",
-  },
-});
+/**
+ * Factory for global API rate limiting.
+ * Excludes GET /api/health (used by Render readiness probes) while keeping
+ * Helmet, CORS, originGuard, and database readiness checks intact.
+ */
+export function createApiRateLimiter(overrides = {}) {
+  return rateLimit({
+    windowMs: overrides.windowMs ?? env.RATE_LIMIT_WINDOW_MS,
+    limit: overrides.limit ?? env.RATE_LIMIT_MAX,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    skip: (req) => req.method === "GET" && (req.path === "/health" || req.path === "/health/"),
+    message: {
+      success: false,
+      code: "RATE_LIMITED",
+      message: "Too many requests. Please try again later.",
+    },
+  });
+}
+
+export const apiRateLimiter = createApiRateLimiter();
 
 /**
  * Factory for stricter authentication endpoint rate limiting.

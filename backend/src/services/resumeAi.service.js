@@ -160,6 +160,7 @@ export async function generateTailoredResumeContent(input, options = {}) {
             responseMimeType: "application/json",
             responseJsonSchema,
             temperature: 0.2,
+            abortSignal: controller.signal,
           },
         }),
         new Promise((_, reject) => {

@@ -110,12 +110,39 @@ export function assertProductionEnv(config) {
 
   if (!config.MONGO_URI) {
     errors.push("MONGO_URI is required in production.");
+  } else if (!/^mongodb(\+srv)?:\/\//.test(config.MONGO_URI)) {
+    errors.push("MONGO_URI must start with mongodb:// or mongodb+srv://.");
   }
+
   if (!config.JWT_SECRET || config.JWT_SECRET.length < 32) {
     errors.push("JWT_SECRET (minimum 32 characters) is required in production.");
   }
-  if (config.COOKIE_SAME_SITE === "none" && !config.cookieSecure) {
-    errors.push("COOKIE_SECURE must be true when COOKIE_SAME_SITE is 'none'.");
+
+  if (!config.GOOGLE_GENAI_API_KEY) {
+    errors.push("GOOGLE_GENAI_API_KEY is required in production.");
+  }
+
+  if (!Array.isArray(config.allowedOrigins) || config.allowedOrigins.length === 0) {
+    errors.push("CLIENT_ORIGIN is required in production.");
+  } else {
+    for (const origin of config.allowedOrigins) {
+      if (origin === "*") {
+        errors.push("CLIENT_ORIGIN cannot be '*' when credentials are enabled.");
+        continue;
+      }
+      try {
+        const parsed = new URL(origin);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          errors.push(`CLIENT_ORIGIN entry must use https:// or http://: ${origin}`);
+        }
+      } catch {
+        errors.push(`CLIENT_ORIGIN entry is not a valid URL: ${origin}`);
+      }
+    }
+  }
+
+  if (!config.cookieSecure) {
+    errors.push("COOKIE_SECURE must be true in production.");
   }
 
   if (errors.length > 0) {

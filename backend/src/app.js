@@ -18,6 +18,7 @@ const __dirname = path.dirname(__filename);
 const FRONTEND_DIST_DIR = path.resolve(__dirname, "../../frontend/dist");
 
 export function createApp({
+  apiRateLimiter: customApiRateLimiter,
   authRateLimiter: customAuthRateLimiter,
   aiRateLimiter: customAiRateLimiter,
 } = {}) {
@@ -76,7 +77,7 @@ export function createApp({
   app.use(cookieParser());
 
   // API protections & routes
-  app.use("/api", apiRateLimiter);
+  app.use("/api", customApiRateLimiter ?? apiRateLimiter);
   app.use("/api", originGuard);
   app.use("/api/health", healthRouter);
   app.use(
