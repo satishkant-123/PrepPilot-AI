@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-primary: #365D89;
+  --color-primary-hover: #2B4B6F;
+  --color-accent: #E9F0F7;
+  --color-success: #568779;
+  --color-success-soft: #EEF4F2;
+  --color-ink: #23384D;
+  --color-muted: #64748B;
+  --color-line: #E2E8F0;
+}
+
+@layer base {
+  html {
+    background-color: #F7F8FA;
+    color: #23384D;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      Arial, sans-serif;
+  }
+
+  body {
+    background-color: #F7F8FA;
+    color: #23384D;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid #365D89;
+    outline-offset: 2px;
+  }
+}
+
+.pp-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.pp-input {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  color: #23384D;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.pp-input::placeholder {
+  color: #94A3B8;
+}
+
+.pp-input:focus {
+  outline: none;
+  border-color: #365D89;
+  box-shadow: 0 0 0 3px #E9F0F7;
+}
+
+.pp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  background-color: #365D89;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #FFFFFF;
+  transition: background-color 150ms ease;
+  cursor: pointer;
+}
+
+.pp-btn-primary:hover:not(:disabled) {
+  background-color: #2B4B6F;
+}
+
+.pp-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #23384D;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.pp-btn-secondary:hover:not(:disabled) {
+  background-color: #F7F8FA;
+  border-color: #CBD5E1;
+}
+
+.pp-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
