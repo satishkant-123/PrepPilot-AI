@@ -1,6 +1,9 @@
 # PrepPilot AI
 
-PrepPilot AI is a full-stack resume analysis and interview preparation platform built with **MongoDB, Express 5, React 19, Node.js 24, Tailwind CSS v4**, and **Google Gemini AI (`@google/genai`)**. It is designed with a clean, light, minimal interface and deploys as a **single Docker-based Render Web Service** backed by MongoDB Atlas.
+PrepPilot AI is a full-stack resume analysis and interview preparation platform built with **MongoDB, Express 5, React 19, Node.js 24, Tailwind CSS v4**, and **Google Gemini AI (`@google/genai`)**. It is designed with a clean, minimal interface supporting Light & Dark Mode and is deployed as a **single Docker-based Render Web Service** backed by MongoDB Atlas.
+
+**Live Demo:** https://preppilot-ai-yzhc.onrender.com  
+*(Note: Free-tier Render services sleep after inactivity, so the first request may take ~30–60 seconds to wake up.)*
 
 ---
 
